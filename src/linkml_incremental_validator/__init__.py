@@ -1,3 +1,4 @@
+from .diff import diff_snapshots
 from .journal import Journal
 from .impact_rules import rule_impact
 from .telemetry import Metrics
@@ -14,6 +15,7 @@ from .metrics import measure_rule_work
 
 __all__ = [
     "Journal",
+    "diff_snapshots",
     "Metrics",
     "rule_impact",
     "Waiver",

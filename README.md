@@ -16,6 +16,14 @@ python -m pip install .
 
 `admission.py` uses synthetic cold-chain records and demonstrates a rejected patch and an accepted patch. To see a CLI violation, run `linkml validate --config patch.yaml --include-context patch.json` from `examples/`. That example should report `SHOP-001` and exit with status 1.
 
+`diff_snapshots(bundle, before, after)` compares normalized snapshots by class
+and LinkML identifier. It returns added, modified, and removed identities
+plus an ordered batch of `Session.apply` operations. An empty batch means no
+change; skip applying it. `operations=None` means a single batch cannot
+faithfully reproduce the target (for example, a reorder of retained rows).
+In that case rebuild the target in an isolated session. The diff never
+decides whether a proposed deletion is allowed.
+
 ## Choose an entry point
 
 | Use case | Entry point |
