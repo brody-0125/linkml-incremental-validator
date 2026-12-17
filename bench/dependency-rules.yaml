@@ -1,0 +1,11 @@
+rules:
+  - id: reading.min
+    target: Reading
+    assert:
+      ge: [{path: temperature}, {path: profile.min_c}]
+    message: Below storage range
+  - id: reading.max
+    target: Reading
+    assert:
+      le: [{path: temperature}, {path: profile.max_c}]
+    message: Above storage range
