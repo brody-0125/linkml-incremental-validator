@@ -92,3 +92,11 @@ validation state, not a new baseline pass. A structural or otherwise non-local
 patch can still trigger full candidate evaluation. Copying still costs time
 and memory proportional to state size; zero setup rule visits is not zero
 setup cost.
+
+To validate independent alternatives, call `Session.fork()` or
+`PatchSession.fork()` before changing the parent. Each fork starts at the
+parent's revision and owns its document or records, reverse references,
+findings and mutable indexes. The compiled bundle and validators are shared
+read-only. Do not race fork creation with a write; session methods are not
+synchronized. There is no merge-back or storage transaction. Re-submit the
+selected edits to the parent using the revision captured when forking.

@@ -60,6 +60,15 @@ class Session:
             set(self.rows), {(rid, k) for k in self.rows for rid in self.targets[k[0]]}
         )
 
+    def fork(self):
+        """Return an independent working copy at the current revision.
+
+        Treat the compiled bundle and validators as read-only. Forking must
+        not race with writes to the parent. There is no automatic adoption:
+        re-submit selected edits with a revision check on the parent.
+        """
+        return deepcopy(self, {id(self.bundle): self.bundle, id(self.checks): self.checks})
+
     def key(self, c, row):
         if c not in self.model or not isinstance(row, dict):
             raise ValueError("invalid class or row")

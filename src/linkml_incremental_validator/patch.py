@@ -80,11 +80,12 @@ class PatchSession:
             report,
         )
 
-    def _fork_candidate(self):
+    def fork(self):
         """Copy approved state without rerunning validation.
 
         Compiled schemas and their read-only validators are reused; the
-        document, reports, and every mutable index are isolated.
+        document, reports, and every mutable index are isolated. Forking
+        must not race with a parent write. There is no automatic adoption.
         """
         memo = {id(self.bundle): self.bundle, id(self.checks): self.checks}
         if self.session is not None:
