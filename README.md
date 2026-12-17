@@ -70,3 +70,11 @@ Use a separate environment with `.[test,store,telemetry]` for the optional integ
 This project is distributed under the [Apache License 2.0](LICENSE).
 See [third-party notices](THIRD_PARTY_NOTICES.md) for the upstream test fixtures.
 See [release instructions](RELEASING.md) for how to build and check distribution files.
+
+`diff_snapshots(bundle, before, after)` compares normalized snapshots by class
+and LinkML identifier. It returns added, modified, and removed identities
+plus an ordered batch of `Session.apply` operations. An empty batch means no
+change; skip applying it. `operations=None` means a single batch cannot
+faithfully reproduce the target (for example, a reorder of retained rows).
+In that case rebuild the target in an isolated session. The diff never
+decides whether a proposed deletion is allowed.

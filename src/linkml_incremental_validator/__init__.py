@@ -10,6 +10,7 @@ from .patch import PatchSession
 from .native import compile_schema
 from .incremental import Session
 from .engine import validate, read
+from .diff import diff_snapshots
 
 __all__ = [
     "Journal",
@@ -26,5 +27,6 @@ __all__ = [
     "compile_schema",
     "Session",
     "validate",
+    "diff_snapshots",
     "read",
 ]
