@@ -86,3 +86,9 @@ To measure caller-owned setup separately, wrap it in
 `with measure_rule_work() as baseline_cost:` (import from the package root).
 An enclosing measurement also includes the work of any nested Gate call; do
 not add the two overlapping totals.
+
+PatchSession-backed Gate operations start with an isolated copy of the approved
+validation state, not a new baseline pass. A structural or otherwise non-local
+patch can still trigger full candidate evaluation. Copying still costs time
+and memory proportional to state size; zero setup rule visits is not zero
+setup cost.

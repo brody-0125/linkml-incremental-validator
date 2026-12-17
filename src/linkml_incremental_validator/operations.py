@@ -204,7 +204,9 @@ class Gate:
             raise ValueError("stale revision")
         shadow, self._shadow = self._shadow, None
         with measure_rule_work() as construction:
-            if isinstance(s, PatchSession):
+            if type(s) is PatchSession:
+                candidate = s._fork_candidate()
+            elif isinstance(s, PatchSession):
                 candidate = PatchSession(
                     s.bundle,
                     s.snapshot(),

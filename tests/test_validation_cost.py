@@ -1,4 +1,5 @@
 import pytest
+from jsonpatch import JsonPatchTestFailed
 
 from linkml_incremental_validator import (
     Gate, PatchSession, Session, compile_schema, measure_rule_work, validate,
@@ -52,12 +53,12 @@ def test_cost_for_guarded_patch(guarded, mode):
     assert oracle == full
     noop = gate.preview([], expected_revision=0)
     assert noop["stats"]["ruleVisits"] == 0
-    assert noop["cost"]["total"] == full
+    assert noop["cost"]["total"]["ruleVisits"] == 0
     result = gate.submit(
         [dict(op="replace", path="/Item/1/stock", value=-1)], expected_revision=0
     )
     assert result["committed"]
-    assert result["cost"]["phases"]["candidateInitialization"] == full
+    assert result["cost"]["phases"]["candidateInitialization"]["ruleVisits"] == 0
     assert result["cost"]["phases"]["candidateEvaluation"] == (
         dict(ruleVisits=1, predicateChecks=1, ruleBodies=0)
         if mode == "incremental" else full
@@ -82,3 +83,33 @@ def test_warm_shadow_cost(guarded):
     assert second["cost"]["total"]["ruleVisits"] == 2
     good = [{"class": "Item", "upsert": dict(rows["Item"][0], stock=2)}]
     assert gate.submit(good, expected_revision=0)["cost"]["phases"]["shadowReplay"]["ruleVisits"] == 1
+
+
+def test_patch_candidate_isolation(guarded):
+    bundle, rows = guarded
+    gate = Gate(PatchSession(bundle, rows, mode="incremental"))
+    bad = [dict(op="replace", path="/Item/0/stock", value=-1)]
+    for operation in (gate.preview, gate.submit, gate.submit):
+        denied = operation(bad, expected_revision=0)
+        assert denied["action"] == "reject" and not denied["committed"]
+        assert denied["cost"]["total"]["ruleVisits"] == 1
+        assert gate.snapshot() == rows and gate.revision == 0
+    with pytest.raises(JsonPatchTestFailed):
+        gate.submit(
+            [dict(op="replace", path="/Item/0/stock", value=6),
+             dict(op="test", path="/Item/0/stock", value="not-equal")],
+            expected_revision=0,
+        )
+    assert gate.snapshot() == rows and gate.revision == 0
+    structural = [dict(op="remove", path="/Item/2")]
+    accepted = gate.submit(structural, expected_revision=0)
+    assert accepted["committed"] and accepted["stats"]["strategy"] == "full"
+    assert accepted["report"] == validate(bundle, gate.snapshot())
+    assert gate.revision == 1
+    with pytest.raises(ValueError, match="stale revision"):
+        gate.submit([], expected_revision=0)
+    good = gate.submit(
+        [dict(op="replace", path="/Item/0/stock", value=3)], expected_revision=1
+    )
+    assert good["committed"] and good["cost"]["total"]["ruleVisits"] == 1
+    assert good["report"] == validate(bundle, gate.snapshot())
