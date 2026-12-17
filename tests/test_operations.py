@@ -186,3 +186,35 @@ def test_domain_policy():
     assert gate.preview(update(min_c=1), expected_revision=0)["action"] == "reject"
     with pytest.raises(ValueError):
         Gate(Session(B, d), Policy(always_block=("unknown",)))
+
+
+@pytest.mark.parametrize("mode,expected", [("strict", "reject"), ("no_new_errors", "allow")])
+def test_baseline_decision_existing_violation(mode, expected):
+    d = deepcopy(D)
+    d["Reading"][0]["temperature"] = 9
+    g = Gate(Session(B, d), Policy(mode))
+    active = deepcopy(g._ledger.active)
+    first = g.baseline_decision(expected_revision=0)
+    assert first["assessment"] == "invalid" and first["action"] == expected
+    assert first["delta"]["unchanged"] and not first["delta"]["opened"]
+    assert g._ledger.active == active and g.snapshot() == d and g.revision == 0
+    assert g.submit(update(max_c=9), expected_revision=0)["committed"]
+    assert g.baseline_decision(expected_revision=1)["assessment"] == "valid"
+    with pytest.raises(ValueError, match="stale revision"):
+        g.baseline_decision(expected_revision=0)
+
+
+def test_baseline_decision_tracks_waiver_expiration(monkeypatch):
+    from linkml_incremental_validator import Waiver
+
+    d = deepcopy(D)
+    d["Reading"][0]["temperature"] = 9
+    finding = Session(B, d).report()["results"][0]
+    waiver = Waiver(finding["code"], finding["focus"], "reviewer", "temporary", 200.0)
+    g = Gate(Session(B, d), Policy(waivers=(waiver,)))
+    module = "linkml_incremental_validator.operations.time"
+    monkeypatch.setattr(module, lambda: 199)
+    assert g.baseline_decision(expected_revision=0)["action"] == "allow"
+    monkeypatch.setattr(module, lambda: 201)
+    assert g.baseline_decision(expected_revision=0)["action"] == "reject"
+    assert g.revision == 0

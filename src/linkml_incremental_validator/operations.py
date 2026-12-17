@@ -197,6 +197,16 @@ class Gate:
     def snapshot(self):
         return self._session.snapshot()
 
+    def baseline_decision(self, *, expected_revision):
+        """Evaluate the current approved state without a patch or ledger write."""
+        s = self._session
+        if type(expected_revision) != int or expected_revision != s.rev:
+            raise ValueError("stale revision")
+        result = self._ledger.evaluate(
+            s.report(), presence(s), admission=True, preview=True
+        )
+        return dict(result, revision=s.rev, committed=False, scope="local", freshness="local")
+
     def _evaluate(self, ops, expected_revision, submit):
         s = self._session
         if type(expected_revision) != int or expected_revision != s.rev:

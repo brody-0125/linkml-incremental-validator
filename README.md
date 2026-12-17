@@ -70,3 +70,11 @@ Use a separate environment with `.[test,store,telemetry]` for the optional integ
 This project is distributed under the [Apache License 2.0](LICENSE).
 See [third-party notices](THIRD_PARTY_NOTICES.md) for the upstream test fixtures.
 See [release instructions](RELEASING.md) for how to build and check distribution files.
+
+If a candidate has no changes, call
+`gate.baseline_decision(expected_revision=gate.revision)` to inspect the
+current approved state and policy without advancing the revision or writing
+to the ledger. It uses current waiver expiry. A strict policy can reject an
+unchanged invalid baseline; a no-new-errors policy may allow its existing
+findings, so inspect both `assessment` and `action`. The original
+`Gate.baseline` remains the initialization report.
