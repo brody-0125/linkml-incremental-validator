@@ -85,6 +85,7 @@ Use a separate environment with `.[test,store,telemetry]` for the optional integ
 
 This project is distributed under the [Apache License 2.0](LICENSE).
 See [third-party notices](THIRD_PARTY_NOTICES.md) for the upstream test fixtures.
+See [the changelog](CHANGELOG.md) for changes by version.
 See [release instructions](RELEASING.md) for how to build and check distribution files.
 
 ### Measuring validation work
