@@ -55,6 +55,25 @@ def split(rows):
     return cold, hot, anchor
 
 
+class InterruptedPublication(RuntimeError):
+    pass
+
+
+class InMemoryPublication:
+    """A model of the generation swap, not a durable storage adapter."""
+
+    def __init__(self, current):
+        self.current = current
+
+    def publish(self, prepared, before_swap):
+        before_swap()  # An exception must leave the previous generation visible.
+        self.current = prepared
+
+
+def interrupt():
+    raise InterruptedPublication("before generation swap")
+
+
 def recover_hot(bundle, policy, hot, anchor, expected_identity):
     if not hot or "snapshot" not in hot[0] or digest(hot[0]) != anchor["checkpoint"]:
         raise ValueError("invalid checkpoint")
@@ -97,13 +116,20 @@ def main():
         verified = cp.history()
         cold, hot, anchor = split(verified)
         t1 = perf_counter_ns()
-        # Before publication, an interrupted attempt leaves the old generation.
-        published = None
-        assert published is None and journal.records("synthetic") == verified
-        assert split(verified) == (cold, hot, anchor)  # retry is deterministic
-        published = (cold, hot, anchor)
-        assert digest(published[0]) == anchor["archive"]
-        assert published[0] + published[1] == verified  # audit retains all transitions
+        publication = InMemoryPublication(verified)
+        try:
+            publication.publish((cold, hot, anchor), interrupt)
+        except InterruptedPublication:
+            assert publication.current == verified
+            assert journal.records("synthetic") == verified
+        else:
+            raise AssertionError("publication interruption did not run")
+        retried = split(verified)
+        assert retried == (cold, hot, anchor)
+        publication.publish(retried, lambda: None)
+        archived, live, manifest = publication.current
+        assert digest(archived) == manifest["archive"]
+        assert archived + live == verified  # audit retains all transitions
         restore_target = SimpleNamespace(source=source, ledger=Ledger(monitor.ledger.policy, source.bundle))
         t2 = perf_counter_ns()
         cp.restore(restore_target)

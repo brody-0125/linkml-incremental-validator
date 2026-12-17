@@ -1,2 +1,2 @@
-{"events": 1025, "hot_records": 26, "original_bytes": 663353, "hot_bytes": 17074, "retained_archive_bytes": 646280, "manifest_bytes": 401, "compaction_ns": 111574755, "existing_restore_ns": 23762119, "hot_restore_ns": 1645699}
-{"events": 10025, "hot_records": 26, "original_bytes": 6509084, "hot_bytes": 17126, "retained_archive_bytes": 6491959, "manifest_bytes": 402, "compaction_ns": 830968668, "existing_restore_ns": 261322605, "hot_restore_ns": 1809015}
+{"events": 1025, "hot_records": 26, "original_bytes": 663353, "hot_bytes": 17074, "retained_archive_bytes": 646280, "manifest_bytes": 401, "compaction_ns": 98677697, "existing_restore_ns": 28870723, "hot_restore_ns": 1725365}
+{"events": 10025, "hot_records": 26, "original_bytes": 6509084, "hot_bytes": 17126, "retained_archive_bytes": 6491959, "manifest_bytes": 402, "compaction_ns": 700529757, "existing_restore_ns": 277777721, "hot_restore_ns": 1945001}
