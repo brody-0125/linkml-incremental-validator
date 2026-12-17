@@ -70,3 +70,19 @@ Use a separate environment with `.[test,store,telemetry]` for the optional integ
 This project is distributed under the [Apache License 2.0](LICENSE).
 See [third-party notices](THIRD_PARTY_NOTICES.md) for the upstream test fixtures.
 See [release instructions](RELEASING.md) for how to build and check distribution files.
+
+### Measuring validation work
+
+`Gate.preview` and `Gate.submit` return an additive `cost` field. It
+separates candidate initialization, candidate evaluation (which can fall back
+to a full pass), shadow replay after acceptance, and restoration after preview
+or rejection. The total sums these phases only. A rule visit is a row–rule
+pair reached by the engine; a predicate check evaluates a `when`, while a rule
+body is an assertion or uniqueness-key evaluation after its guard passes.
+These counts do not measure structural validation, index maintenance, copying,
+or elapsed time. Existing `stats` and report `evaluated` keep their meanings.
+
+To measure caller-owned setup separately, wrap it in
+`with measure_rule_work() as baseline_cost:` (import from the package root).
+An enclosing measurement also includes the work of any nested Gate call; do
+not add the two overlapping totals.
