@@ -1,3 +1,4 @@
+from .diff import diff_snapshots
 from .journal import Journal
 from .impact_rules import rule_impact
 from .telemetry import Metrics
@@ -10,10 +11,10 @@ from .patch import PatchSession
 from .native import compile_schema
 from .incremental import Session
 from .engine import validate, read
-from .diff import diff_snapshots
 
 __all__ = [
     "Journal",
+    "diff_snapshots",
     "Metrics",
     "rule_impact",
     "Waiver",
@@ -27,6 +28,5 @@ __all__ = [
     "compile_schema",
     "Session",
     "validate",
-    "diff_snapshots",
     "read",
 ]
