@@ -1,6 +1,12 @@
 # Changelog
 
-## [0.2.0]
+Notable changes to this project are recorded here. The format follows
+[Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and version numbers
+follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-17
 
 ### Added
 
@@ -13,10 +19,18 @@
 ### Changed
 
 - PatchSession-backed gates reuse approved validation state in an isolated copy instead of reevaluating the baseline for every submission. Structural edits can still trigger full evaluation. ([#10](https://github.com/brody-0125/linkml-incremental-validator/pull/10))
-- Checkpoint recovery reuses reports produced during replay and publishes reconstructed state only after verification. The local benchmark did not show a consistent startup speedup. ([#16](https://github.com/brody-0125/linkml-incremental-validator/pull/16))
+- Checkpoint recovery reuses reports produced during replay. The local benchmark did not show a consistent startup speedup.
 
-## 0.1.0
+### Fixed
 
-Initial public source: a standalone Python library and external LinkML Validator plugin for incremental validation, JSON Patch, admission policies, and violation history. LinkML Store and OpenTelemetry are optional integrations.
+- Failed checkpoint recovery no longer exposes partially reconstructed in-memory state. ([#16](https://github.com/brody-0125/linkml-incremental-validator/pull/16))
 
-[0.2.0]: https://github.com/brody-0125/linkml-incremental-validator/releases/tag/v0.2.0
+## [0.1.0] - 2026-12-17
+
+### Added
+
+- Initial public source baseline: a standalone Python library and external LinkML Validator plugin for incremental validation, JSON Patch, admission policies, and violation history. LinkML Store and OpenTelemetry are optional integrations.
+
+[Unreleased]: https://github.com/brody-0125/linkml-incremental-validator/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/brody-0125/linkml-incremental-validator/compare/56e951a9c1e19fa245c961b71179f4f310dc75e2...v0.2.0
+[0.1.0]: https://github.com/brody-0125/linkml-incremental-validator/tree/56e951a9c1e19fa245c961b71179f4f310dc75e2
