@@ -1,0 +1,9 @@
+schema: commerce.yaml
+target_class: Snapshot
+plugins:
+  linkml_incremental_validator.IncrementalValidationPlugin:
+    rules: rules.yaml
+    mode: patch
+    base: sample.json
+    strategy: incremental
+    explain: true

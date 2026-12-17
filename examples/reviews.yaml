@@ -1,0 +1,9 @@
+rules:
+  - id: REVIEW-001
+    target: review
+    field: rating
+    assert:
+      all:
+        - ge: [{path: rating}, {value: 0}]
+        - le: [{path: rating}, {value: 5}]
+    message: Rating out of range

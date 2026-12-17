@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv*/
+*.egg-info/
+build/
+dist/
+.coverage
+.coverage.*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.duckdb
+.env
+.env.*

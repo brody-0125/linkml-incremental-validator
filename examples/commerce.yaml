@@ -1,0 +1,96 @@
+id: https://example.org/commerce
+name: commerce
+prefixes:
+  linkml: https://w3id.org/linkml/
+  shop: https://example.org/commerce/
+default_prefix: shop
+imports:
+- linkml:types
+slots:
+  id:
+    identifier: true
+    range: string
+classes:
+  Product:
+    slots:
+    - id
+    attributes:
+      title:
+        range: string
+        required: true
+      floor_price:
+        range: integer
+        minimum_value: 0
+        required: true
+      active:
+        range: boolean
+        required: true
+  Warehouse:
+    slots:
+    - id
+    attributes:
+      products:
+        range: Product
+        multivalued: true
+        minimum_cardinality: 1
+        required: true
+      backup:
+        range: Warehouse
+  Store:
+    slots:
+    - id
+    attributes:
+      warehouse:
+        range: Warehouse
+        required: true
+      region:
+        range: string
+        required: true
+  OrderLine:
+    slots:
+    - id
+    attributes:
+      order_id:
+        range: string
+        required: true
+      store:
+        range: Store
+        required: true
+      product:
+        range: Product
+        required: true
+      substitute:
+        range: Product
+      price:
+        range: integer
+        minimum_value: 0
+        required: true
+      rush:
+        range: boolean
+        required: true
+      note:
+        range: string
+    unique_keys:
+      order_product:
+        unique_key_slots:
+        - order_id
+        - product
+  Snapshot:
+    tree_root: true
+    attributes:
+      Product:
+        range: Product
+        multivalued: true
+        inlined_as_list: true
+      Warehouse:
+        range: Warehouse
+        multivalued: true
+        inlined_as_list: true
+      Store:
+        range: Store
+        multivalued: true
+        inlined_as_list: true
+      OrderLine:
+        range: OrderLine
+        multivalued: true
+        inlined_as_list: true

@@ -1,0 +1,56 @@
+id: https://example.org/purchases
+name: purchases
+imports: [linkml:types]
+prefixes:
+  linkml: https://w3id.org/linkml/
+  ex: https://example.org/purchases/
+default_prefix: ex
+classes:
+  Purchase:
+    attributes:
+      id: {identifier: true, range: string}
+      kind: {range: string, required: true}
+      receipt: {range: string}
+      permit: {range: string}
+      tags: {range: string, multivalued: true}
+    rules:
+      - preconditions:
+          slot_conditions:
+            kind: {equals_string_in: [paid, returned]}
+        postconditions:
+          all_of:
+            - slot_conditions:
+                receipt: {pattern: '^R-[0-9]+$'}
+            - slot_conditions:
+                tags: {minimum_cardinality: 1, maximum_cardinality: 2}
+        elseconditions:
+          slot_conditions:
+            receipt: {value_presence: ABSENT}
+      - preconditions:
+          slot_conditions:
+            kind: {equals_string: returned}
+        postconditions:
+          slot_conditions:
+            permit: {value_presence: PRESENT}
+        bidirectional: true
+      - postconditions:
+          exactly_one_of:
+            - slot_conditions:
+                kind:
+                  any_of:
+                    - equals_string: paid
+                    - equals_string: returned
+            - slot_conditions:
+                kind: {equals_string: pending}
+      - postconditions:
+          none_of:
+            - slot_conditions:
+                tags: {exact_cardinality: 3}
+      - deactivated: true
+        postconditions:
+          slot_conditions:
+            kind: {equals_string: retired}
+  Snapshot:
+    tree_root: true
+    attributes:
+      purchases: {range: Purchase, multivalued: true, inlined_as_list: true}

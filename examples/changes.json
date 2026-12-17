@@ -1,0 +1,6 @@
+[
+ {"revision":0,"ops":[{"class":"Product","upsert":{"id":"A","title":"Black tea","floor_price":100,"active":true}}]},
+ {"revision":1,"ops":[{"class":"Product","upsert":{"id":"A","title":"Black tea","floor_price":120,"active":true}}]},
+ {"revision":2,"ops":[{"class":"Product","upsert":{"id":"B","title":"Coffee","floor_price":115,"active":true}}]},
+ {"revision":3,"ops":[{"class":"OrderLine","upsert":{"id":"L1","order_id":"O1","store":"S","product":"A","substitute":"B","price":130,"rush":true}},{"class":"OrderLine","upsert":{"id":"L2","order_id":"O2","store":"S","product":"B","price":120,"rush":false}}]}
+]

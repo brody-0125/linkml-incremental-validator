@@ -1,0 +1,78 @@
+version: 2.0.0
+rules:
+- id: SHOP-001
+  target: OrderLine
+  field: price
+  assert:
+    ge:
+    - path: price
+    - path: product.floor_price
+  message: The price is below the product minimum.
+- id: SHOP-002
+  target: OrderLine
+  field: product
+  assert:
+    member_of:
+    - path: product
+    - path: store.warehouse.products
+  message: The product is not listed at the specified warehouse.
+- id: SHOP-003
+  target: OrderLine
+  severity: WARNING
+  when:
+    eq:
+    - path: product.active
+    - value: false
+  assert:
+    all:
+    - exists: substitute
+    - eq:
+      - path: substitute.active
+      - value: true
+  message: An inactive product requires a valid substitute.
+- id: SHOP-004
+  native: OrderLine.unique_keys.order_product
+  message: The same product appears more than once in the order.
+- id: SHOP-005
+  target: OrderLine
+  when:
+    eq:
+    - path: rush
+    - value: true
+  assert:
+    any:
+    - eq:
+      - path: store.region
+      - value: KR
+    - not:
+        eq:
+        - path: store.region
+        - value: EU
+  message: Express delivery is unavailable for EU orders.
+- id: SHOP-006
+  target: Warehouse
+  assert:
+    all:
+    - distinct: products
+    - le:
+      - count: products
+      - value: 500
+  message: The product is duplicated or the quantity limit is exceeded.
+- id: SHOP-007
+  target: OrderLine
+  when:
+    exists: substitute
+  assert:
+    ge:
+    - path: price
+    - path: substitute.floor_price
+  message: The price is below the substitute product minimum.
+- id: SHOP-008
+  target: Warehouse
+  when:
+    exists: backup
+  assert:
+    ne:
+    - path: backup.id
+    - path: id
+  message: The fallback warehouse must differ from the primary warehouse.

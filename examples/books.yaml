@@ -1,0 +1,5 @@
+schema: ../tests/public/models.yaml
+target_class: shop
+plugins:
+  linkml_incremental_validator.IncrementalValidationPlugin:
+    catalog: countries.json

@@ -1,0 +1,4 @@
+include README.md AGENTS.md LICENSE THIRD_PARTY_NOTICES.md RELEASING.md
+recursive-include examples *.py *.yaml *.json
+recursive-include tests *.py *.yaml *.md *.sh LICENSE
+recursive-include bench *.py

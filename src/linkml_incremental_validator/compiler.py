@@ -1,0 +1,242 @@
+from pathlib import Path
+
+import yaml
+
+from .engine import NUM, OPS, TYPES, pairs, re
+from linkml.validator.validation_context import ValidationContext
+
+
+class Strict(yaml.SafeLoader):
+    pass
+
+
+def mapping(loader, node):
+    return pairs(loader.construct_pairs(node, deep=True))
+
+
+Strict.add_constructor("tag:yaml.org,2002:map", mapping)
+
+
+def require(condition, msg):
+    if not condition:
+        raise ValueError(msg)
+
+
+def keys(d, allowed):
+    require(isinstance(d, dict), "mapping required")
+    require(
+        not set(d) - set(allowed.split()),
+        f"unsupported keys {set(d) - set(allowed.split())}",
+    )
+
+
+def load(path):
+    return yaml.load(Path(path).read_text(), Loader=Strict)
+
+
+def project(view, classes):
+    raw = {"classes": classes, "types": view.all_types(), "enums": view.all_enums()}
+    out = {}
+    for cls in raw["classes"]:
+        specs = {}
+        ids = []
+        for slot in view.class_induced_slots(cls):
+            p = str(slot.name)
+            t = str(slot.range or "string")
+            require("." not in p and p, "invalid field name")
+            many = bool(slot.multivalued)
+
+            seen = set()
+            while t not in TYPES and t in raw["types"]:
+                require(t not in seen, "type cycle " + t)
+                seen.add(t)
+                base = view.get_type(t)
+
+                t = str(base.typeof)
+            lo = max(
+                int(bool(slot.required or slot.identifier)),
+                slot.minimum_cardinality or 0,
+            )
+            hi = slot.maximum_cardinality
+            require(
+                slot.minimum_cardinality is None or slot.minimum_cardinality >= 0,
+                "negative cardinality",
+            )
+            if not many:
+                require(hi in (None, 1, 0), "scalar max")
+                hi = 1 if hi is None else hi
+            require(hi is None or hi >= lo, "impossible cardinality " + p)
+            s = dict(many=many, min=lo, max=hi, checks=[])
+            if t in raw["classes"]:
+                s["ref"] = t
+                t = "string"
+            elif t in raw.get("enums", {}):
+                s["values"] = list(raw["enums"][t].permissible_values)
+                t = "string"
+            require(t in TYPES, "unknown range " + t)
+            s["type"] = t
+            if slot.identifier:
+                require(
+                    t == "string" and not many and "ref" not in s,
+                    "expected string identifier",
+                )
+                ids.append(p)
+            specs[p] = s
+        if not ids:
+            require("__liv_path" not in specs, "reserved field __liv_path")
+            ids.append("__liv_path")
+            specs[ids[0]] = dict(type="string", min=1, max=1, many=False, checks=[])
+        require(len(ids) == 1, cls + " requires one identifier")
+        # Use LinkML-generated field schemas. Class predicates are compiled once in native.py.
+        source = (
+            ValidationContext(view.schema, cls)
+            .json_schema_validator(closed=True, include_range_class_descendants=True)
+            .schema
+        )
+        props = dict(source.get("properties", {}))
+        if ids[0] == "__liv_path":
+            props[ids[0]] = {"type": "string"}
+        for field, meta in specs.items():
+            if "ref" in meta:
+                # Inline objects have become ID edges by this point.
+                ref = {"type": "string"}
+                if meta["many"]:
+                    ref = {
+                        "type": "array",
+                        "items": ref,
+                        **{
+                            k: v
+                            for k, v in props.get(field, {}).items()
+                            if k in ("minItems", "maxItems")
+                        },
+                    }
+                if not meta["min"]:
+                    ref["type"] = [ref["type"], "null"]
+                props[field] = ref
+        shape = {
+            "type": "object",
+            "properties": props,
+            "additionalProperties": False,
+            "$defs": source.get("$defs", {}),
+            "required": source.get("required", []),
+        }
+        out[cls] = dict(id=ids[0], fields=specs, shape=shape)
+    return out
+
+
+def lint(m, r):
+    keys(r, "id target field message severity when assert unique")
+    require(r["target"] in m, "unknown target")
+    require(isinstance(r["message"], str) and r["message"].strip(), "message required")
+    require(r.get("severity", "ERROR") in ("ERROR", "WARNING"), "bad severity")
+    require(("assert" in r) ^ ("unique" in r), "choose assert or unique")
+
+    def path(p):
+        require(type(p) == str and 0 < len(p.split(".")) <= 8, "invalid path")
+        cls = r["target"]
+        many = False
+        for k in p.split("."):
+            require(cls and k in m[cls]["fields"], "unknown path " + p)
+            s = m[cls]["fields"][k]
+            cls = s.get("ref")
+            many |= s["many"]
+        return s, many
+
+    if "field" in r:
+        path(r["field"])
+
+    def term(o):
+        require(isinstance(o, dict) and len(o) == 1, "one operand required")
+        k, v = next(iter(o.items()))
+        if k == "count":
+            path(v)
+            return {"type": "integer"}, False
+        if k == "path":
+            return path(v)
+        require(k == "value" and type(v) in (int, float, str, bool), "bad literal")
+        return None, False
+
+    def expr(e, d=0):
+        require(
+            d < 16 and isinstance(e, dict) and len(e) == 1,
+            "invalid expression or nesting",
+        )
+        op, a = next(iter(e.items()))
+        if op in ("all", "any", "one"):
+            require(type(a) == list and a, "empty group")
+            for sub in a:
+                expr(sub, d + 1)
+        elif op == "matches":
+            spec, many = path(a[0])
+            require(not many and spec["type"] == "string", "pattern needs scalar text")
+            re.compile(a[1])
+        elif op == "not":
+            expr(a, d + 1)
+        elif op in ("exists", "distinct", "required_key"):
+            _, many = path(a)
+            require(op != "distinct" or many, "distinct needs list")
+        else:
+            require(
+                op in set(OPS) | {"member_of"} and isinstance(a, list) and len(a) == 2,
+                "unknown operator or arity " + str(op),
+            )
+            (l, lm), (b, bm) = map(term, a)
+            require(
+                l and not lm and bm == (op == "member_of"),
+                "scalar left and correct right cardinality required",
+            )
+            t = l["type"]
+            if b:
+                require(
+                    l.get("ref") == b.get("ref")
+                    and (t == b["type"] or {t, b["type"]} <= NUM),
+                    "type mismatch",
+                )
+            else:
+                v = a[1]["value"]
+                valid = (
+                    type(v) == bool
+                    if t == "boolean"
+                    else type(v) == int
+                    if t == "integer"
+                    else type(v) in (float, int)
+                    if t in NUM
+                    else isinstance(v, str)
+                )
+                require(
+                    valid and ("values" not in l or v in l["values"]), "invalid literal"
+                )
+            if op in ("le", "lt", "ge", "gt"):
+                require(t in NUM, "numeric comparison only")
+
+    if "when" in r:
+        expr(r["when"])
+    if "assert" in r:
+        expr(r["assert"])
+    else:
+        require(isinstance(r["unique"], list) and r["unique"], "unique needs paths")
+        for k in r["unique"]:
+            require(not path(k)[1], "unique requires scalar")
+
+
+def compile_rules(m, doc):
+    keys(doc, "version rules")
+    require(
+        type(doc["version"]) == str and doc["version"] and type(doc["rules"]) == list,
+        "version and rules required",
+    )
+    seen = set()
+    for r in doc["rules"]:
+        i = r["id"]
+        require(
+            type(i) == str
+            and re.fullmatch(r"[A-Za-z][A-Za-z0-9_.:-]{0,127}", i)
+            and i not in seen,
+            "invalid or duplicate id",
+        )
+        seen.add(i)
+        try:
+            lint(m, r)
+        except Exception as error:
+            raise ValueError(f"{i}: {error}") from error
+    return dict(format=1, model=m, **doc)

@@ -1,0 +1,14 @@
+rules:
+  - id: cold.profile.bounds
+    target: StorageProfile
+    assert:
+      le: [{path: min_c}, {path: max_c}]
+    message: Minimum exceeds maximum
+  - id: cold.reading.range
+    target: Reading
+    field: temperature
+    assert:
+      all:
+        - ge: [{path: temperature}, {path: profile.min_c}]
+        - le: [{path: temperature}, {path: profile.max_c}]
+    message: Outside storage profile

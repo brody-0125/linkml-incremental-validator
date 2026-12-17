@@ -1,0 +1,23 @@
+id: https://example.org/cold-chain
+name: cold_chain
+imports: [linkml:types]
+prefixes:
+  linkml: https://w3id.org/linkml/
+  cc: https://example.org/cold-chain/
+default_prefix: cc
+classes:
+  StorageProfile:
+    attributes:
+      id: {identifier: true, range: string}
+      min_c: {range: integer, required: true}
+      max_c: {range: integer, required: true}
+  Reading:
+    attributes:
+      id: {identifier: true, range: string}
+      profile: {range: StorageProfile, required: true}
+      temperature: {range: integer, required: true}
+  Snapshot:
+    tree_root: true
+    attributes:
+      profiles: {range: StorageProfile, multivalued: true, inlined_as_list: true}
+      readings: {range: Reading, multivalued: true, inlined_as_list: true}

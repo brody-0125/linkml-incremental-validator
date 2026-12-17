@@ -1,0 +1,7 @@
+schema: commerce.yaml
+target_class: Snapshot
+plugins:
+  linkml_incremental_validator.IncrementalValidationPlugin:
+    rules: rules.yaml
+    mode: snapshot
+    structural: official

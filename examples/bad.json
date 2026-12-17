@@ -1,0 +1,59 @@
+{
+  "Product": [
+    {
+      "id": "A",
+      "title": "Tea",
+      "floor_price": 100,
+      "active": true
+    },
+    {
+      "id": "B",
+      "title": "Coffee",
+      "floor_price": 90,
+      "active": true
+    }
+  ],
+  "Warehouse": [
+    {
+      "id": "W1",
+      "products": [
+        "A",
+        "B"
+      ],
+      "backup": "W2"
+    },
+    {
+      "id": "W2",
+      "products": [
+        "B"
+      ],
+      "backup": "W1"
+    }
+  ],
+  "Store": [
+    {
+      "id": "S",
+      "warehouse": "W1",
+      "region": "KR"
+    }
+  ],
+  "OrderLine": [
+    {
+      "id": "L1",
+      "order_id": "O1",
+      "store": "S",
+      "product": "A",
+      "substitute": "B",
+      "price": 1,
+      "rush": true
+    },
+    {
+      "id": "L2",
+      "order_id": "O2",
+      "store": "S",
+      "product": "B",
+      "price": 99,
+      "rush": false
+    }
+  ]
+}

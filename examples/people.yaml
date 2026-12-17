@@ -1,0 +1,4 @@
+schema: ../tests/public/tutorial02.yaml
+target_class: Container
+plugins:
+  linkml_incremental_validator.IncrementalValidationPlugin: {}

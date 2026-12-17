@@ -1,0 +1,29 @@
+id: https://example.org/orders
+name: orders
+imports: [linkml:types]
+prefixes:
+  linkml: https://w3id.org/linkml/
+  ord: https://example.org/orders/
+default_prefix: ord
+classes:
+  Purchase:
+    attributes:
+      id: {identifier: true, range: string}
+      shop: {range: string, required: true}
+      code: {range: string, required: true}
+      kind: {range: string, required: true}
+      receipt: {range: string}
+    unique_keys:
+      shop_code:
+        unique_key_slots: [shop, code]
+    rules:
+      - preconditions:
+          slot_conditions:
+            kind: {equals_string: paid}
+        postconditions:
+          slot_conditions:
+            receipt: {required: true}
+  Snapshot:
+    tree_root: true
+    attributes:
+      purchases: {range: Purchase, multivalued: true, inlined_as_list: true}

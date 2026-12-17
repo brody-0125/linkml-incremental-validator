@@ -1,2 +1,72 @@
-# linkml-incremental-validator
-Relational constraints and dependency-aware incremental validation for LinkML.
+# LinkML Incremental Validator
+
+An independent Python library and external LinkML Validator plugin for dependency-aware incremental validation, change impact analysis, and violation lifecycle tracking. This project is not an official LinkML distribution.
+
+## Quick start
+
+Use Python 3.11 or newer. The base install does not need LinkML Store, an external database, or a telemetry backend.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+(cd examples && linkml validate --config snapshot.yaml sample.json)
+(cd examples && python admission.py)
+```
+
+`admission.py` uses synthetic cold-chain records and demonstrates a rejected patch and an accepted patch. To see a CLI violation, run `linkml validate --config patch.yaml --include-context patch.json` from `examples/`. That example should report `SHOP-001` and exit with status 1.
+
+## Choose an entry point
+
+| Use case | Entry point |
+|---|---|
+| Validate a file or snapshot once | `linkml validate` with `IncrementalValidationPlugin` |
+| Apply updates or JSON Patch to an in-memory validation state | `Session` or `PatchSession` |
+| Preview a change or apply a local policy before accepting it | `Gate.preview` and `Gate.submit` |
+| Track violations after source changes and recover validation state | `Monitor` with an optional `Journal` |
+| Compare current rules with a proposed rule set | `rule_impact` |
+
+The CLI validates one input at a time. For state across changes, use the Python API. Incremental evaluation limits the rules it revisits where dependencies allow it. Structural edits may require a full pass. The default monitor still checks the full source for missed changes before evaluating affected rules.
+
+### Standalone first, storage agnostic, optional integrations
+
+- Start in memory. Add the standard-library `SQLiteJournal` only if local history and restart recovery are needed.
+- Keep validation rules separate from storage. Source reads use the `Source` protocol; persisted validation history uses the `Journal` protocol.
+- Install `.[store]` for the LinkML Store adapter or `.[telemetry]` for optional OpenTelemetry integration. Importing the library does not start a listener, poller, or background worker.
+
+The runnable standalone example reopens the same SQLite journal in separate processes. Use a fresh journal path:
+
+```sh
+journal_dir="$(mktemp -d)"
+(cd examples && for step in 0 1 2 3 3; do python standalone.py "$step" "$journal_dir/history.sqlite"; done)
+```
+
+The last repeated step should not add a duplicate transition. The journal records validation history, not authoritative source data. Use one writer per stream and a stable source position or a known stable snapshot.
+
+## Operations and integrations
+
+- **Admission:** `Gate` owns its session. `preview` does not commit; `submit` reevaluates the patch and commits only an allowed change to memory. The host owns source transactions, authorization, and write-time version checks. Audit mode does not commit through the gate.
+- **Coverage:** A result can be unknown or held rather than valid or resolved. Scoped reads cover roots and reachable data, not global uniqueness or every incoming reference. An unevaluated violation is not a resolved violation.
+- **Change delivery:** Call `Monitor.refresh` after source commit, directly or through `events.ChangeAdapter`. The host supplies consistent, ordered positions and handles retries and reconciliation. Use `trusted_feed=True` only when the feed is complete for that scope; periodic reconciliation is still useful.
+- **Recovery:** Keep journal streams separate for distinct datasets, schemas, policies, and scopes. Checkpoints can contain source values; protect them and set retention accordingly. A journal failure may require reopening. Do not acknowledge an input as durable if its position has not been committed. The journal is not a substitute for a source change log.
+- **Optional Store adapter:** See `examples/store_demo.py` and `examples/restart.py`. Store adapters live in `linkml_incremental_validator.store`; the demo uses DuckDB through LinkML Store. Neither is required for standalone validation.
+- **Policy and telemetry:** Waivers are scoped and can expire; the host schedules expiration checks and handles authorization. `Metrics` can accept an OpenTelemetry meter; exporters and endpoints belong to the host.
+
+## Verify locally
+
+```sh
+python -m pip install '.[test]'
+python -m pip check
+python -m pytest -q -rs tests
+sh tests/public-check.sh
+python bench/differential.py
+python bench/patch.py
+```
+
+Use a separate environment with `.[test,store,telemetry]` for the optional integration tests and `python bench/recovery.py`. See [development guidelines](AGENTS.md) and the [upstream test fixture sources and license](tests/public/SOURCES.md).
+
+## License
+
+This project is distributed under the [Apache License 2.0](LICENSE).
+See [third-party notices](THIRD_PARTY_NOTICES.md) for the upstream test fixtures.
+See [release instructions](RELEASING.md) for how to build and check distribution files.
