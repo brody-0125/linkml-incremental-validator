@@ -36,3 +36,16 @@ def test_reorder_and_duplicate_identifiers():
     after["Product"].append(after["Product"][0])
     with pytest.raises(ValueError, match="duplicate identifier"):
         diff_snapshots(B, before, after)
+
+
+def test_identifier_contract_matches_session():
+    class DerivedString(str):
+        pass
+
+    data = read(E / "sample.json")
+    invalid = deepcopy(data)
+    invalid["Product"][0]["id"] = DerivedString(invalid["Product"][0]["id"])
+    with pytest.raises(ValueError, match="invalid identifier"):
+        diff_snapshots(B, data, invalid)
+    with pytest.raises(ValueError, match="stable nonempty string ID"):
+        Session(B, invalid)

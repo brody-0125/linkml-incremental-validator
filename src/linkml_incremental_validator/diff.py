@@ -24,7 +24,7 @@ def _index(bundle, snapshot):
         index = indexed[cls] = {}
         for row in rows:
             key = row.get(model["id"]) if isinstance(row, dict) else None
-            if not isinstance(key, str) or not key:
+            if type(key) is not str or not key:
                 raise ValueError(f"missing or invalid identifier: {cls}")
             if key in index:
                 raise ValueError(f"duplicate identifier: {cls}/{key}")
