@@ -113,3 +113,34 @@ def test_patch_candidate_isolation(guarded):
     )
     assert good["committed"] and good["cost"]["total"]["ruleVisits"] == 1
     assert good["report"] == validate(bundle, gate.snapshot())
+
+
+@pytest.mark.parametrize("patch", [True, False])
+def test_independent_forks(guarded, patch):
+    bundle, rows = guarded
+    parent = PatchSession(bundle, rows, mode="incremental") if patch else Session(bundle, rows)
+
+    def edit(session, expected_revision, stock):
+        ops = (
+            [dict(op="replace", path="/Item/0/stock", value=stock)]
+            if patch else [dict(**{"class": "Item"}, upsert=dict(rows["Item"][0], stock=stock))]
+        )
+        return session.apply(ops, expected_revision=expected_revision)
+
+    edit(parent, 0, 2)
+    with measure_rule_work() as setup:
+        first, second = parent.fork(), parent.fork()
+    assert setup["ruleVisits"] == 0
+    assert first.rev == second.rev == parent.rev == 1
+    assert first.snapshot() == second.snapshot() == parent.snapshot()
+    bad = edit(first, 1, -1)
+    good = edit(second, 1, 4)
+    assert not bad["report"]["conforms"] and good["report"]["conforms"]
+    assert parent.snapshot()["Item"][0]["stock"] == 2
+    assert first.snapshot()["Item"][0]["stock"] == -1
+    assert second.snapshot()["Item"][0]["stock"] == 4
+    edit(parent, 1, 8)
+    with pytest.raises(ValueError, match="stale revision"):
+        edit(parent, 1, 4)
+    assert parent.snapshot()["Item"][0]["stock"] == 8
+    assert second.snapshot()["Item"][0]["stock"] == 4

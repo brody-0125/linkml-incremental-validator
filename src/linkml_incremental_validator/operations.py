@@ -205,7 +205,7 @@ class Gate:
         shadow, self._shadow = self._shadow, None
         with measure_rule_work() as construction:
             if type(s) is PatchSession:
-                candidate = s._fork_candidate()
+                candidate = s.fork()
             elif isinstance(s, PatchSession):
                 candidate = PatchSession(
                     s.bundle,
