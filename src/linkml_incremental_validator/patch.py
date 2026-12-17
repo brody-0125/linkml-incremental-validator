@@ -80,6 +80,17 @@ class PatchSession:
             report,
         )
 
+    def _fork_candidate(self):
+        """Copy approved state without rerunning validation.
+
+        Compiled schemas and their read-only validators are reused; the
+        document, reports, and every mutable index are isolated.
+        """
+        memo = {id(self.bundle): self.bundle, id(self.checks): self.checks}
+        if self.session is not None:
+            memo[id(self.session.checks)] = self.session.checks
+        return deepcopy(self, memo)
+
     def snapshot(self):
         return deepcopy(self._doc)
 
