@@ -20,6 +20,13 @@
 - The host controls post-commit delivery, retries, reconciliation, expiration, and notifications. Missing optional dependencies should produce an actionable error when the integration is requested.
 - Telemetry failures must not change validation verdicts.
 
+## Change history
+
+- Follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the [maintainer workflow](CONTRIBUTING.md#changelog-and-releases).
+- In the same PR as a user-visible change, add a concise English entry to `[Unreleased]` in `CHANGELOG.md`; use the appropriate category. Skip routine refactors, tests, and formatting with no user-visible effect.
+- Keep entries about behavior, compatibility, and limitations rather than commit history. Do not move or rewrite released entries for a normal change.
+- Prepare releases on a separate branch and use a PR. Do not push directly to `main`, tag, or publish without authorization.
+
 ## Verification
 
 - In one environment install `.[test]`, run `python -m pip check`, `python -m pytest -q -rs tests`, and `sh tests/public-check.sh`. Confirm that skipped tests really require an optional feature.
