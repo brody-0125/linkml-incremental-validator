@@ -10,6 +10,7 @@ from .patch import PatchSession
 from .native import compile_schema
 from .incremental import Session
 from .engine import validate, read
+from .metrics import measure_rule_work
 
 __all__ = [
     "Journal",
@@ -26,5 +27,6 @@ __all__ = [
     "compile_schema",
     "Session",
     "validate",
+    "measure_rule_work",
     "read",
 ]

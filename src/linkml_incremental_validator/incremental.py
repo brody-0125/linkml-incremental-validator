@@ -5,6 +5,7 @@ from collections import defaultdict
 from copy import deepcopy
 from .impact import Trace
 from .engine import validators, inspect_fields, resolve, evaluate
+from .metrics import record_rule_body, record_rule_visit
 
 
 def issue(code, focus, path="", message="", severity="ERROR"):
@@ -160,8 +161,10 @@ class Session:
                     return path in self.rows[k]
                 return resolve(self.model, self.rows, c, self.rows[k], path)
 
+            record_rule_visit("when" in rule)
             if "when" in rule and not evaluate(rule["when"], get):
                 continue
+            record_rule_body()
             if "when" in rule:
                 self.active.add(token)
                 self.counts[rid] += 1

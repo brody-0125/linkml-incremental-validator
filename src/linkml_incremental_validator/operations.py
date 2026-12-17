@@ -6,6 +6,7 @@ from time import time
 from math import isfinite
 from .incremental import Session
 from .patch import PatchSession
+from .metrics import empty_work, measure_rule_work
 
 
 @dataclass(frozen=True)
@@ -202,20 +203,22 @@ class Gate:
         if type(expected_revision) != int or expected_revision != s.rev:
             raise ValueError("stale revision")
         shadow, self._shadow = self._shadow, None
-        if isinstance(s, PatchSession):
-            candidate = PatchSession(
-                s.bundle,
-                s.snapshot(),
-                catalog=s.catalog,
-                mode=s.mode,
-                small=s.small,
-                dense=s.dense,
-            )
-        else:
-            candidate = (
-                shadow if shadow is not None else Session(s.bundle, s.snapshot())
-            )
-        out = candidate.apply(ops, expected_revision=candidate.rev, explain=True)
+        with measure_rule_work() as construction:
+            if isinstance(s, PatchSession):
+                candidate = PatchSession(
+                    s.bundle,
+                    s.snapshot(),
+                    catalog=s.catalog,
+                    mode=s.mode,
+                    small=s.small,
+                    dense=s.dense,
+                )
+            else:
+                candidate = (
+                    shadow if shadow is not None else Session(s.bundle, s.snapshot())
+                )
+        with measure_rule_work() as evaluation:
+            out = candidate.apply(ops, expected_revision=candidate.rev, explain=True)
         result = self._ledger.evaluate(
             out["report"], presence(candidate), admission=True, preview=not submit
         )
@@ -225,6 +228,7 @@ class Gate:
             self._session = candidate
         # Reuse a private replica only when the original row order is preserved.
         # A failed update of that replica invalidates the cache, never the live state.
+        restoration = empty_work()
         if (
             isinstance(s, Session)
             and s.report()["stage"] == "complete"
@@ -247,10 +251,18 @@ class Gate:
                             else {"class": c, "delete": k[1]}
                         )
                 if len(replay) == len(ops):
-                    replica.apply(replay, expected_revision=replica.rev)
+                    with measure_rule_work() as restoration:
+                        replica.apply(replay, expected_revision=replica.rev)
                     self._shadow = replica
             except Exception:
                 self._shadow = None
+        phases = dict(
+            candidateInitialization=construction, candidateEvaluation=evaluation,
+            shadowReplay=restoration if accepted else empty_work(),
+            restoration=empty_work() if accepted else restoration,
+        )
+        total = {key: sum(p[key] for p in phases.values()) for key in construction}
+        out["cost"] = dict(phases=phases, total=total)
         return dict(out, **result, committed=accepted) | dict(
             revision=self.revision, scope="local", freshness="local"
         )

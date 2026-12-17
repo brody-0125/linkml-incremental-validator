@@ -5,6 +5,7 @@ import operator
 from pathlib import Path
 
 import regex as re
+from .metrics import record_rule_body, record_rule_visit
 
 TYPES = [
     "string",
@@ -219,8 +220,10 @@ def validate(bundle, data, *, _official_checked=False, _checks=None):
                     return path in row
                 return resolve(m, index, cls, row, path)
 
+            record_rule_visit("when" in rule)
             if "when" in rule and not evaluate(rule["when"], get):
                 continue
+            record_rule_body()
             evaluated[rule["id"]] += 1
             if "unique" in rule:
                 key = tuple(tuple(get(p)) for p in rule["unique"])
