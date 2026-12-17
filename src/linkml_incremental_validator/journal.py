@@ -6,7 +6,7 @@ import json
 from dataclasses import asdict
 from time import time_ns
 from .incremental import Session
-from .operations import presence
+from .operations import Ledger, presence
 
 
 def encode(x):
@@ -84,18 +84,26 @@ class Checkpoints:
         data = self.history()
         if not data:
             return
-        start = max(i for i, r in enumerate(data) if "snapshot" in r)
+        start = next((i for i in range(len(data) - 1, -1, -1)
+                      if "snapshot" in data[i]), None)
+        if start is None:
+            raise ValueError("journal checkpoint missing")
         state = data[start]
         s = Session(m.source.bundle, state["snapshot"])
-        m.ledger.active = {tuple(k): v for k, v in state["active"]}
-        m.ledger.closed = set(map(tuple, state["closed"]))
-        for r in data[start:]:
-            if "ops" in r:
-                s.apply(r["ops"], expected_revision=s.rev)
-                out = m.ledger.evaluate(s.report(), presence(s))
-                if out["delta"] != r["delta"]:
-                    raise ValueError("lifecycle replay mismatch")
-            if digest(s.report()) != r["report_hash"]:
+        ledger = Ledger(m.ledger.policy, m.source.bundle)
+        ledger.active = {tuple(k): v for k, v in state["active"]}
+        ledger.closed = set(map(tuple, state["closed"]))
+        report = s.report()
+        if digest(report) != state["report_hash"]:
+            raise ValueError("validation replay mismatch")
+        for r in data[start + 1:]:
+            report = s.apply(r["ops"], expected_revision=s.rev)["report"]
+            out = ledger.evaluate(report, presence(s))
+            if out["delta"] != r["delta"]:
+                raise ValueError("lifecycle replay mismatch")
+            if digest(report) != r["report_hash"]:
                 raise ValueError("validation replay mismatch")
         self.last = digest(data[-1])
-        m.revision, m.cursor, m._session = data[-1]["seq"], data[-1]["position"], s
+        m.revision, m.cursor, m._session, m.ledger = (
+            data[-1]["seq"], data[-1]["position"], s, ledger
+        )
