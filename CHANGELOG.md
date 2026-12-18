@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Hold replayed change events when the source position cannot be read, without advancing the revision or journal.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
