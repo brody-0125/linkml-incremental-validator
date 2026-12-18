@@ -8,6 +8,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Keep local operation metrics complete when an optional OpenTelemetry instrument fails.
 - Hold trusted-feed updates without advancing the monitor when a fetched row identifier does not match its requested key.
 
 ## [0.2.0] - 2026-12-17
