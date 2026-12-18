@@ -172,9 +172,13 @@ class Monitor:
             if self.trusted_feed:
                 for c, ids in changes.items():
                     rows = self.source.fetch(c, ids)
+                    id_field = s.model[c]["id"]
                     for x in dict.fromkeys(ids):
                         if x in rows:
-                            ops.append({"class": c, "upsert": rows[x]})
+                            row = rows[x]
+                            if not isinstance(row, dict) or row.get(id_field) != x:
+                                return self._hold("source_identity_mismatch", True)
+                            ops.append({"class": c, "upsert": row})
                         elif (c, x) in s.rows:
                             ops.append({"class": c, "delete": x})
                         else:
