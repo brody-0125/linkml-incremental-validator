@@ -98,7 +98,7 @@ class Monitor:
         return self.reconcile()
 
     @measured
-    def reconcile(self, *, stable_snapshot=False):
+    def reconcile(self, *, stable_snapshot=False, _expected_position=None):
         """Rebuild independently. Without a cursor the caller must pin a snapshot."""
         if self.poisoned:
             return self._hold("reopen_required", True)
@@ -106,6 +106,8 @@ class Monitor:
             return self._hold("snapshot_required")
         try:
             before = self.position() if self.position else None
+            if _expected_position is not None and before != _expected_position:
+                return self._hold("source_advanced")
             s = Session(self.source.bundle, self.source.snapshot())
             if self.position and (before is None or before != self.position()):
                 return self._hold("unstable_read")
@@ -168,7 +170,7 @@ class Monitor:
             ops = []
             if self.scope == "reachable":
                 # Re-evaluate membership when a reference moves. Never import unrelated keys.
-                return self.reconcile()
+                return self.reconcile(_expected_position=position)
             if self.trusted_feed:
                 for c, ids in changes.items():
                     rows = self.source.fetch(c, ids)
