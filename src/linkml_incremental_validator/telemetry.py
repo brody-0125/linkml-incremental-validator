@@ -23,8 +23,10 @@ class Metrics:
             visits=result.get("stats", {}).get("ruleVisits", 0),
             drift=result.get("drift") or 0,
         )
+        # Local counters remain complete even if an optional instrument fails.
         for name, x in amounts.items():
             self.values[(name, *labels)] += x
+        for name, x in amounts.items():
             if name in self.otel:
                 instrument = self.otel[name]
                 fn = instrument.record if name == "seconds" else instrument.add
