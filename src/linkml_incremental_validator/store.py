@@ -279,9 +279,10 @@ class StoreListener:
                 self.keys[cls].add(value[field])
 
     def flush(self, *, previous, position):
+        """Process only the announced committed batch; use reconcile to catch up."""
         try:
             if self.incomplete or not self.keys or self.monitor.trusted_feed:
-                return self.monitor.reconcile()
+                return self.monitor._reconcile_batch(previous=previous, position=position)
             return self.monitor.refresh(
                 {c: sorted(ids) for c, ids in self.keys.items()},
                 previous=previous,
