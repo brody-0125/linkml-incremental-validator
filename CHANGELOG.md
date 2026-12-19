@@ -13,6 +13,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - Hold Store listener fallback scans when the source is not at the announced batch position.
+- Report a structural finding for an empty flat JSON Patch document in every validation mode, allowing admission to reject it without raising an exception.
 
 - Keep local operation metrics complete when an optional OpenTelemetry instrument fails.
 - Hold trusted-feed updates without advancing the monitor when a fetched row identifier does not match its requested key.

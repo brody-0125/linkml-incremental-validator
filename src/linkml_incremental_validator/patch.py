@@ -67,7 +67,7 @@ class PatchSession:
                     )
         n = len(loc)
         indexed = self.mode == "incremental" or self.mode == "auto" and n > self.small
-        session = Session(self.bundle, data) if indexed else None
+        session = Session(self.bundle, data) if indexed and data else None
         report = (
             session.report()
             if session
