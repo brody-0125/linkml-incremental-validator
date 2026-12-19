@@ -6,11 +6,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-20
+
 ### Changed
 
 - Update the paired LinkML and LinkML Runtime requirements to 1.12.2. The optional LinkML Store requirement remains 0.3.2.
-
-## [0.2.2] - 2026-12-19
 
 ### Fixed
 
