@@ -71,6 +71,14 @@ constraints apply to non-null values. Explicit presence requirements are not
 relaxed. Snapshot mode with `structural="official"` delegates to LinkML's
 validator, which can still reject an explicit null for these fields in 1.12.2.
 
+This exception does not extend to optional scalar slots with `all_of`,
+`any_of`, `exactly_one_of`, or `none_of` constraints. In the supported LinkML
+1.12.2 configuration, an optional integer slot with one of these expressions can
+be omitted, but an explicit `null` can fail validation. To clear such a slot,
+remove the key (for example, use a JSON Patch `remove` operation when the key
+exists) rather than replacing its value with `null`. Required slots still
+cannot be omitted.
+
 ### Standalone first, storage agnostic, optional integrations
 
 - Start in memory. Add the standard-library `SQLiteJournal` only if local history and restart recovery are needed.
