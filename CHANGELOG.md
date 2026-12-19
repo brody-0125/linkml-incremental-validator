@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Journal records now retain tuple position shapes on restore, without rewriting older records. An unmarked legacy tuple may rebuild once after upgrade; older readers can still read these records but may rebuild for tuple positions.
+
 ### Fixed
 
 - Keep local operation metrics complete when an optional OpenTelemetry instrument fails.
