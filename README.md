@@ -14,6 +14,19 @@ python -m venv .venv
 python -m pip install linkml-incremental-validator
 ```
 
+### LinkML compatibility
+
+| Validator version | LinkML | LinkML Runtime | LinkML Store (optional) |
+|---|---|---|---|
+| 0.2.1 | 1.12.1 | 1.12.1 | 0.3.2 |
+| 0.2.2 | 1.12.2 | 1.12.2 | 0.3.2 |
+
+Use the LinkML and LinkML Runtime versions declared by the selected validator
+release; do not mix the pins. The Store extra is a separate compatibility
+surface. Pre-release builds and new Store backends are not supported until
+their CLI, incremental validation, and adapter checks pass. The table does
+not promise ongoing maintenance for older validator releases.
+
 ### Run the examples
 
 The wheel does not install an `examples/` directory. To find the version you
