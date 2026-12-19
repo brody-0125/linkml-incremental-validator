@@ -6,13 +6,30 @@ An independent Python library and external LinkML Validator plugin for dependenc
 
 Use Python 3.11 or newer. The base install does not need LinkML Store, an external database, or a telemetry backend.
 
+### Install from PyPI
+
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install .
+python -m pip install linkml-incremental-validator
+```
+
+### Run the examples
+
+The wheel does not install an `examples/` directory. To find the version you
+installed, run `python -m pip show linkml-incremental-validator`. Download the
+source distribution (`.tar.gz`) for that version from
+[PyPI release history](https://pypi.org/project/linkml-incremental-validator/#history)
+and extract it. From the extracted directory containing `examples/`, with
+the same virtual environment active, run:
+
+```sh
 (cd examples && linkml validate --config snapshot.yaml sample.json)
 (cd examples && python admission.py)
 ```
+
+If you are working from a repository checkout instead, run
+`python -m pip install .` at its root before running the examples.
 
 `admission.py` uses synthetic cold-chain records and demonstrates a rejected patch and an accepted patch. To see a CLI violation, run `linkml validate --config patch.yaml --include-context patch.json` from `examples/`. That example should report `SHOP-001` and exit with status 1.
 
@@ -42,7 +59,7 @@ The CLI validates one input at a time. For state across changes, use the Python 
 - Keep validation rules separate from storage. Source reads use the `Source` protocol; persisted validation history uses the `Journal` protocol.
 - Install `.[store]` for the LinkML Store adapter or `.[telemetry]` for optional OpenTelemetry integration. Importing the library does not start a listener, poller, or background worker.
 
-The runnable standalone example reopens the same SQLite journal in separate processes. Use a fresh journal path:
+The standalone example uses Python's SQLite support without LinkML Store. It reopens the same journal in separate processes. Run the following from the same extracted source directory or checkout, with a fresh journal path:
 
 ```sh
 journal_dir="$(mktemp -d)"
