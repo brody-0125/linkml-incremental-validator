@@ -8,6 +8,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Keep local operation metrics complete when an optional OpenTelemetry instrument fails.
 - Hold trusted-feed updates without advancing the monitor when a fetched row identifier does not match its requested key.
 - Hold replayed change events when the source position cannot be read, without advancing the revision or journal.
 
