@@ -109,7 +109,9 @@ PatchSession-backed Gate operations start with an isolated copy of the approved
 validation state, not a new baseline pass. A structural or otherwise non-local
 patch can still trigger full candidate evaluation. Copying still costs time
 and memory proportional to state size; zero setup rule visits is not zero
-setup cost.
+setup cost. An empty flat PatchSession document (`{}`) reports a structural
+`DOCUMENT` finding in every mode. A strict Gate rejects a patch that would
+produce this document and retains the approved revision.
 
 To validate independent alternatives, call `Session.fork()` or
 `PatchSession.fork()` before changing the parent. Each fork starts at the
