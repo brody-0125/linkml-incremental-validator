@@ -12,9 +12,13 @@ class ChangeAdapter:
             not m.dirty
             and m.position
             and event["position"] == m.cursor
-            and m.position() == m.cursor
         ):
-            return dict(action="duplicate", position=m.cursor, revision=m.revision)
+            try:
+                current = m.position()
+            except Exception as err:
+                return m._hold(type(err).__name__, True)
+            if current == m.cursor:
+                return dict(action="duplicate", position=m.cursor, revision=m.revision)
         return m.refresh(
             event["changes"], previous=event["previous"], position=event["position"]
         )
