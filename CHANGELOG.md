@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-19
+
 ### Fixed
 
 - Evaluate dotted `required_key` rules against referenced records instead of treating the path as a field name.
@@ -52,7 +54,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Initial public source baseline: a standalone Python library and external LinkML Validator plugin for incremental validation, JSON Patch, admission policies, and violation history. LinkML Store and OpenTelemetry are optional integrations.
 
-[Unreleased]: https://github.com/brody-0125/linkml-incremental-validator/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/brody-0125/linkml-incremental-validator/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/brody-0125/linkml-incremental-validator/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/brody-0125/linkml-incremental-validator/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/brody-0125/linkml-incremental-validator/compare/56e951a9c1e19fa245c961b71179f4f310dc75e2...v0.2.0
 [0.1.0]: https://github.com/brody-0125/linkml-incremental-validator/tree/56e951a9c1e19fa245c961b71179f4f310dc75e2
