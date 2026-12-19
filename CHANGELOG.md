@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-20
+
 ### Fixed
 
 - Accept explicit null for optional scalar slots with LinkML equality constraints in strict validation, without weakening required or non-null checks.
@@ -62,7 +64,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Initial public source baseline: a standalone Python library and external LinkML Validator plugin for incremental validation, JSON Patch, admission policies, and violation history. LinkML Store and OpenTelemetry are optional integrations.
 
-[Unreleased]: https://github.com/brody-0125/linkml-incremental-validator/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/brody-0125/linkml-incremental-validator/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/brody-0125/linkml-incremental-validator/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/brody-0125/linkml-incremental-validator/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/brody-0125/linkml-incremental-validator/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/brody-0125/linkml-incremental-validator/compare/56e951a9c1e19fa245c961b71179f4f310dc75e2...v0.2.0
