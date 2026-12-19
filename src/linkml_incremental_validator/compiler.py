@@ -39,6 +39,7 @@ def project(view, classes):
     out = {}
     for cls in raw["classes"]:
         specs = {}
+        optional_equalities = set()
         ids = []
         for slot in view.class_induced_slots(cls):
             p = str(slot.name)
@@ -81,6 +82,18 @@ def project(view, classes):
                     "expected string identifier",
                 )
                 ids.append(p)
+            if (
+                not lo
+                and not many
+                and slot.value_presence is None
+                and not slot.designates_type
+                and (
+                    slot.equals_string is not None
+                    or slot.equals_number is not None
+                    or slot.equals_string_in
+                )
+            ):
+                optional_equalities.add(p)
             specs[p] = s
         if not ids:
             require("__liv_path" not in specs, "reserved field __liv_path")
@@ -113,6 +126,19 @@ def project(view, classes):
                 if not meta["min"]:
                     ref["type"] = [ref["type"], "null"]
                 props[field] = ref
+            elif field in optional_equalities:
+                prop = props.get(field, {})
+                field_type = prop.get("type")
+                if isinstance(field_type, list) and "null" in field_type:
+                    # LinkML 1.12.2 makes the type nullable but not its equality keywords.
+                    equalities = {k: prop[k] for k in ("const", "enum") if k in prop}
+                    if equalities:
+                        normalized = {k: v for k, v in prop.items() if k not in equalities}
+                        normalized["allOf"] = [
+                            *prop.get("allOf", []),
+                            {"if": {"not": {"type": "null"}}, "then": equalities},
+                        ]
+                        props[field] = normalized
         shape = {
             "type": "object",
             "properties": props,

@@ -66,6 +66,11 @@ decides whether a proposed deletion is allowed.
 
 The CLI validates one input at a time. For state across changes, use the Python API. Incremental evaluation limits the rules it revisits where dependencies allow it. Structural edits may require a full pass. The default monitor still checks the full source for missed changes before evaluating affected rules.
 
+In strict structural validation (the default), optional scalar equality
+constraints apply to non-null values. Explicit presence requirements are not
+relaxed. Snapshot mode with `structural="official"` delegates to LinkML's
+validator, which can still reject an explicit null for these fields in 1.12.2.
+
 ### Standalone first, storage agnostic, optional integrations
 
 - Start in memory. Add the standard-library `SQLiteJournal` only if local history and restart recovery are needed.
