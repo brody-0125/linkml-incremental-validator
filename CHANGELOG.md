@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Journal records now retain tuple position shapes on restore, without rewriting older records. An unmarked legacy tuple may rebuild once after upgrade; older readers can still read these records but may rebuild for tuple positions.
+
 ### Fixed
 
 - Hold trusted-feed updates without advancing the monitor when a fetched row identifier does not match its requested key.

@@ -17,6 +17,35 @@ def digest(x):
     return sha256(encode(x).encode()).hexdigest()
 
 
+def _tuple_paths(value, path=()):
+    """Save tuple locations only; the position itself remains JSON-compatible."""
+    if type(value) is tuple:
+        yield list(path)
+    if isinstance(value, (tuple, list)):
+        for index, item in enumerate(value):
+            yield from _tuple_paths(item, (*path, index))
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield from _tuple_paths(item, (*path, key))
+
+
+def _restore_position(record):
+    value = record["position"]
+    if "position_tuple_paths" not in record:
+        return value
+    tuples = {tuple(path) for path in record["position_tuple_paths"]}
+
+    def restore(value, path):
+        if isinstance(value, (tuple, list)):
+            items = [restore(item, (*path, index)) for index, item in enumerate(value)]
+            return tuple(items) if path in tuples else items
+        if isinstance(value, dict):
+            return {key: restore(item, (*path, key)) for key, item in value.items()}
+        return value
+
+    return restore(value, ())
+
+
 class Journal(Protocol):
     def records(self, stream: str) -> list[dict]: ...
     def append(self, stream: str, record: dict) -> None: ...
@@ -68,6 +97,9 @@ class Checkpoints:
             exceptions=result.get("excepted", []),
             report_hash=digest(result["report"]),
         )
+        tuple_paths = list(_tuple_paths(cursor))
+        if tuple_paths:
+            item["position_tuple_paths"] = tuple_paths
         if ops is None or seq % self.interval == 0:
             item.update(
                 snapshot=s.snapshot(),
@@ -105,5 +137,5 @@ class Checkpoints:
                 raise ValueError("validation replay mismatch")
         self.last = digest(data[-1])
         m.revision, m.cursor, m._session, m.ledger = (
-            data[-1]["seq"], data[-1]["position"], s, ledger
+            data[-1]["seq"], _restore_position(data[-1]), s, ledger
         )
