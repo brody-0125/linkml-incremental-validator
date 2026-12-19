@@ -166,9 +166,7 @@ class Session:
             rule = self.rules[rid]
 
             def get(path, present=False):
-                if present:
-                    return path in self.rows[k]
-                return resolve(self.model, self.rows, c, self.rows[k], path)
+                return resolve(self.model, self.rows, c, self.rows[k], path, present=present)
 
             record_rule_visit("when" in rule)
             if "when" in rule and not evaluate(rule["when"], get):

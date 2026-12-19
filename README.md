@@ -115,6 +115,12 @@ produce this document and retains the approved revision. Flat candidates with
 unknown collections or missing identifiers also return structural findings.
 An invalid JSON Patch operation still raises and leaves the previous state intact.
 
+In a rule file, `required_key` checks whether a key is present, not whether
+its value is nonempty. A dotted path follows references and matches if at
+least one reachable record has the terminal key. An absent or empty
+intermediate reference reaches no records. Unlike `exists`, a present key
+with an empty list still matches. Structural validation remains separate.
+
 To validate independent alternatives, call `Session.fork()` or
 `PatchSession.fork()` before changing the parent. Each fork starts at the
 parent's revision and owns its document or records, reverse references,
