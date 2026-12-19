@@ -51,10 +51,12 @@ def read(path):
 OPS = {k: getattr(operator, k) for k in ("eq", "ne", "lt", "le", "gt", "ge")}
 
 
-def resolve(model, index, cls, row, path):
+def resolve(model, index, cls, row, path, *, present=False):
     # Structural and reference checks finish before rule evaluation.
     # A terminal path reads the stored ID itself, not the referenced object.
     if "." not in path:
+        if present:
+            return path in row
         if row.get(path) is None:
             return []
         val = row[path]
@@ -64,7 +66,11 @@ def resolve(model, index, cls, row, path):
             raise ValueError("path expansion exceeds 100000 values: " + path)
         return val
     rows = [row]
-    for part in path.split("."):
+    parts = path.split(".")
+    for i, part in enumerate(parts):
+        if present and i == len(parts) - 1:
+            # Do not dereference or inspect the value of the terminal key.
+            return any(part in item for item in rows)
         spec = model[cls]["fields"][part]
         values = []
         for r in rows:
@@ -218,9 +224,7 @@ def validate(bundle, data, *, _official_checked=False, _checks=None, _unknown_co
         for row in data.get(cls, []):
 
             def get(path, present=False):
-                if present:
-                    return path in row
-                return resolve(m, index, cls, row, path)
+                return resolve(m, index, cls, row, path, present=present)
 
             record_rule_visit("when" in rule)
             if "when" in rule and not evaluate(rule["when"], get):

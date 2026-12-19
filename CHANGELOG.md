@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Evaluate dotted `required_key` rules against referenced records instead of treating the path as a field name.
+
 ## [0.2.1] - 2026-12-19
 
 ### Changed
