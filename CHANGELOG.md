@@ -12,6 +12,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Report missing row identifiers and malformed collections in flat JSON Patch results instead of raising from the path index.
+
 - Hold Store listener fallback scans when the source is not at the announced batch position.
 - Report a structural finding for an empty flat JSON Patch document in every validation mode, allowing admission to reject it without raising an exception.
 

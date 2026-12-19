@@ -157,7 +157,7 @@ def inspect_fields(fields, row, node, issue, refs, validator):
                 refs.append((node, f"{p}[{i}]" if many else p, spec["ref"], x))
 
 
-def validate(bundle, data, *, _official_checked=False, _checks=None):
+def validate(bundle, data, *, _official_checked=False, _checks=None, _unknown_collections=()):
     if bundle["format"] != 1:
         raise ValueError("unknown format")
     m = bundle["model"]
@@ -182,9 +182,11 @@ def validate(bundle, data, *, _official_checked=False, _checks=None):
             results=errors,
         )
 
-    if not isinstance(data, dict) or not data:
+    if not isinstance(data, dict) or (not data and not _unknown_collections):
         issue("DOCUMENT", "$")
         return report("structure")
+    for collection in _unknown_collections:
+        issue("COLLECTION", collection)
     for cls, rows in data.items():
         if cls not in m or not isinstance(rows, list):
             issue("COLLECTION", cls)
