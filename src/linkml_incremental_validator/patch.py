@@ -51,27 +51,44 @@ class PatchSession:
 
     def _load(self, doc):
         loc = {}
+        unknown = []
+        invalid_rows = False
         if "document" in self.bundle:
             data = flatten(self.bundle, doc, self.catalog, locations=loc)
         else:
             if self.catalog:
                 raise ValueError("include referenced rows in the flat document")
             data = {}
-            for p, rows in doc.items():
-                c = self.bundle["collections"][p]
-                data[c] = rows
-                for i, row in enumerate(rows):
-                    loc["/" + escape(p) + "/" + str(i)] = (
-                        c,
-                        row[self.bundle["model"][c]["id"]],
-                    )
+            if isinstance(doc, dict):
+                for p, rows in doc.items():
+                    c = self.bundle["collections"].get(p)
+                    if c is None:
+                        unknown.append(p)
+                        continue
+                    data[c] = rows
+                    if not isinstance(rows, list):
+                        invalid_rows = True
+                        continue
+                    id_field = self.bundle["model"][c]["id"]
+                    ids = set()
+                    for i, row in enumerate(rows):
+                        key = row.get(id_field) if isinstance(row, dict) else None
+                        if type(key) is not str or not key:
+                            # Keep locations for valid siblings so Gate can defer their findings.
+                            invalid_rows = True
+                            continue
+                        if key in ids:
+                            invalid_rows = True
+                        ids.add(key)
+                        loc["/" + escape(p) + "/" + str(i)] = (c, key)
         n = len(loc)
         indexed = self.mode == "incremental" or self.mode == "auto" and n > self.small
-        session = Session(self.bundle, data) if indexed and data else None
+        can_index = indexed and data and not (unknown or invalid_rows)
+        session = Session(self.bundle, data) if can_index else None
         report = (
             session.report()
             if session
-            else validate(self.bundle, data, _checks=self.checks)
+            else validate(self.bundle, data, _checks=self.checks, _unknown_collections=unknown)
         )
         self._doc, self.locations, self.session, self._report = (
             doc,
