@@ -152,6 +152,13 @@ class Monitor:
         except Exception as err:
             return self._hold(type(err).__name__, True)
 
+    def _reconcile_batch(self, *, previous, position):
+        if self.dirty or self.position is None:
+            return self._hold("reconcile_required")
+        if previous != self.cursor or position is None or position == previous:
+            return self._hold("position_gap")
+        return self.reconcile(_expected_position=position)
+
     @measured
     def refresh(self, changes, *, previous, position):
         """Caller supplies one complete committed batch and its predecessor token."""
