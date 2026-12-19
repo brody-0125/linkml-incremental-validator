@@ -19,7 +19,7 @@ smoke test. The package is an external LinkML Validator plugin and a Python
 library, not a separate CLI. LinkML loads it by dotted class path; see the
 configuration files in `examples/`.
 
-## First PyPI release
+## Configure Trusted Publishing and release
 
 1. Confirm the public repository, license, distribution name, and version.
    Create the GitHub `pypi` environment before publishing; restrict deployments
@@ -32,12 +32,19 @@ configuration files in `examples/`.
 3. Run **Build and check Python distributions** without selecting **Publish**
    to review the artifacts. Pull requests also build and test without uploading
    to PyPI.
-4. Once public release is approved, create the tag matching the project version
-   (for example, `v0.1.0`). Dispatch the workflow against that tag with
-   **Publish** selected. The build checks the full tag against the version before
-   the publication job can upload the checked artifacts.
+4. Open a release PR to update `pyproject.toml` and move the relevant
+   `[Unreleased]` notes to a dated release in `CHANGELOG.md`. After CI passes
+   and the PR merges, publish a stable GitHub Release with the matching
+   `v<version>` tag on that exact commit and use the dated changelog as the
+   release notes. The workflow checks the tag, changelog and main ancestry,
+   then publishes the checked distributions to PyPI. Drafts, prereleases,
+   tags without a published release and ordinary PRs do not auto-publish.
 5. Verify the files and provenance on PyPI, then install the pinned version in a
    fresh environment. PyPI does not allow replacing an already uploaded file;
    if a released file is wrong, use a new version.
+
+If automatic publication fails, check the release's workflow run and fix the
+cause before retrying. If no files have reached PyPI, you can also run Actions
+against the same tag with **Publish** selected. Never move a published tag.
 
 No PyPI project or Trusted Publisher is created by the build-only workflow.
