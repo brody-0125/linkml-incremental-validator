@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Accept explicit null for optional scalar slots with LinkML equality constraints in strict validation, without weakening required or non-null checks.
+
 ## [0.2.2] - 2026-12-20
 
 ### Changed
