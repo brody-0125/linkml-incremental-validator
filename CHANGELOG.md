@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Reject unsupported class-level LinkML boolean expressions at compilation, including inherited expressions and expressions on flat document roots, instead of silently omitting them.
+
 ## [0.2.3] - 2026-12-20
 
 ### Fixed

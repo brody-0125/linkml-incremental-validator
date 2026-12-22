@@ -79,6 +79,15 @@ remove the key (for example, use a JSON Patch `remove` operation when the key
 exists) rather than replacing its value with `null`. Required slots still
 cannot be omitted.
 
+Class-level `all_of`, `any_of`, `exactly_one_of`, and `none_of` are not
+supported. Compilation rejects nonempty expressions on classes it processes,
+including expressions inherited from ancestors and expressions on a flat document
+root. This applies to the CLI plugin and to bundles built with
+`compile_schema()`, including bundles passed to the optional Store adapter.
+Supported slot-level expressions and native rule conditions are unchanged.
+Recompile bundles built with earlier releases to check for previously omitted
+class-level expressions.
+
 ### Standalone first, storage agnostic, optional integrations
 
 - Start in memory. Add the standard-library `SQLiteJournal` only if local history and restart recovery are needed.

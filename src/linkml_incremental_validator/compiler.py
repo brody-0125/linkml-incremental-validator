@@ -38,6 +38,15 @@ def project(view, classes):
     raw = {"classes": classes, "types": view.all_types(), "enums": view.all_enums()}
     out = {}
     for cls in raw["classes"]:
+        # A class expression cannot be evaluated on the normalized ID-edge model.
+        # Check ancestors before layout can discard a flat document root.
+        for base in view.class_ancestors(cls, reflexive=True):
+            definition = view.get_class(base)
+            for name in ("all_of", "any_of", "exactly_one_of", "none_of"):
+                require(
+                    not getattr(definition, name),
+                    f"Unsupported class-level LinkML expression {base}.{name} (compiling {cls})",
+                )
         specs = {}
         optional_equalities = set()
         ids = []
