@@ -78,6 +78,11 @@ def project(view, classes):
             require(hi is None or hi >= lo, "impossible cardinality " + p)
             s = dict(many=many, min=lo, max=hi, checks=[])
             if t in raw["classes"]:
+                # Projecting the value to an ID would drop its range predicate.
+                require(
+                    slot.range_expression is None,
+                    f"Unsupported range_expression on class-reference slot {cls}.{p}",
+                )
                 s["ref"] = t
                 t = "string"
             elif t in raw.get("enums", {}):

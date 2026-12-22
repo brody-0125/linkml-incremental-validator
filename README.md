@@ -88,6 +88,14 @@ Supported slot-level expressions and native rule conditions are unchanged.
 Recompile bundles built with earlier releases to check for previously omitted
 class-level expressions.
 
+Compilation also rejects `range_expression` on slots that reference a class,
+including inherited slots and inlined objects. The validator normalizes those
+objects into ID references and cannot enforce their value predicates. This
+restriction applies to both CLI validation and bundles built with
+`compile_schema()`, including bundles used by optional Store adapters. Recompile
+older bundles from their source schemas; a saved bundle cannot recover a
+predicate lost during compilation.
+
 ### Standalone first, storage agnostic, optional integrations
 
 - Start in memory. Add the standard-library `SQLiteJournal` only if local history and restart recovery are needed.
