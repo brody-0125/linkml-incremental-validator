@@ -49,6 +49,7 @@ def project(view, classes):
                 )
         specs = {}
         optional_equalities = set()
+        scalar_reference_booleans = {}
         ids = []
         for slot in view.class_induced_slots(cls):
             p = str(slot.name)
@@ -83,6 +84,25 @@ def project(view, classes):
                     slot.range_expression is None,
                     f"Unsupported range_expression on class-reference slot {cls}.{p}",
                 )
+                boolean_keywords = {
+                    keyword
+                    for operator, keyword in (
+                        ("any_of", "anyOf"),
+                        ("all_of", "allOf"),
+                        ("exactly_one_of", "oneOf"),
+                        ("none_of", "not"),
+                    )
+                    if getattr(slot, operator)
+                }
+                if boolean_keywords:
+                    require(
+                        not many
+                        and not view.is_inlined(slot)
+                        and any(field.identifier for field in view.class_induced_slots(t)),
+                        f"Unsupported boolean expression on class-reference slot {cls}.{p}: "
+                        "expected a single non-inlined ID",
+                    )
+                    scalar_reference_booleans[p] = boolean_keywords
                 s["ref"] = t
                 t = "string"
             elif t in raw.get("enums", {}):
@@ -124,7 +144,16 @@ def project(view, classes):
         if ids[0] == "__liv_path":
             props[ids[0]] = {"type": "string"}
         for field, meta in specs.items():
-            if "ref" in meta:
+            if field in scalar_reference_booleans:
+                # This value was already an ID in the generated schema.
+                prop = props.get(field, {})
+                require(
+                    prop.get("type") == "string"
+                    and scalar_reference_booleans[field] <= prop.keys(),
+                    f"Unsupported boolean expression on class-reference slot {cls}.{field}: "
+                    "expected a generated string ID schema",
+                )
+            elif "ref" in meta:
                 # Inline objects have become ID edges by this point.
                 ref = {"type": "string"}
                 if meta["many"]:

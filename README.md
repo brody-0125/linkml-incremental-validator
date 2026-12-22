@@ -96,6 +96,13 @@ restriction applies to both CLI validation and bundles built with
 older bundles from their source schemas; a saved bundle cannot recover a
 predicate lost during compilation.
 
+Direct `any_of`, `all_of`, `exactly_one_of`, and `none_of` expressions on a
+single non-inlined class ID retain the rules and null behavior of the generated
+LinkML schema. For example, an optional slot may be omitted, but the generated
+schema can still reject an explicit null. The compiler rejects these expressions
+on inlined and multivalued class references rather than dropping them. Recompile
+saved bundles from their source schemas to apply these checks.
+
 ### Standalone first, storage agnostic, optional integrations
 
 - Start in memory. Add the standard-library `SQLiteJournal` only if local history and restart recovery are needed.
