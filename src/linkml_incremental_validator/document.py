@@ -22,6 +22,13 @@ def layout(view, root):
             if view.get_class(dest):
                 q.append(dest)
                 anon = not any(t.identifier for t in view.class_induced_slots(dest))
+                # LinkML uses local keys for dictionary layout, not for global identity.
+                if anon and s.multivalued and not s.inlined_as_list and view.get_key_slot(dest):
+                    raise ValueError(
+                        f"Unsupported key-only inline map {c}.{s.name}: "
+                        "use inlined_as_list: true with array data, "
+                        "or validate the map with LinkML's built-in validator"
+                    )
                 if s.inlined or s.inlined_as_list or anon:
                     edges[c][str(s.name)] = (
                         "one"
