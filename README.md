@@ -66,6 +66,19 @@ decides whether a proposed deletion is allowed.
 
 The CLI validates one input at a time. For state across changes, use the Python API. Incremental evaluation limits the rules it revisits where dependencies allow it. Structural edits may require a full pass. The default monitor still checks the full source for missed changes before evaluating affected rules.
 
+**Explicit null in CLI input.** The default JSON loader in LinkML 1.12.2
+removes object keys with a null value before the plugin sees them. A JSON
+snapshot can therefore pass a presence rule that would reject the same data
+as YAML. In a JSON patch envelope, the loader can also remove an operation's
+`"value": null` member or null-valued keys inside its payload. An `add` or
+`replace` operation without the required `value` member is invalid; it does
+not mean “set the value to null.”
+
+If the distinction matters, pass the snapshot or patch envelope as a YAML
+file with `linkml validate`, or pass Python dictionaries containing `None` to
+the validation API or `PatchSession.apply`. These routes preserve key
+presence; the schema and rules still determine whether a null value is valid.
+
 In strict structural validation (the default), optional scalar equality
 constraints apply to non-null values. Explicit presence requirements are not
 relaxed. Snapshot mode with `structural="official"` delegates to LinkML's

@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Document how to preserve explicit null values when LinkML 1.12.2's default JSON CLI loader would remove them.
+
 ### Fixed
 
 - Match LinkML rule conditions by key presence, giving `value_presence` precedence over `required`.
