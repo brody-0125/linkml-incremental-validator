@@ -188,6 +188,13 @@ least one reachable record has the terminal key. An absent or empty
 intermediate reference reaches no records. Unlike `exists`, a present key
 with an empty list still matches. Structural validation remains separate.
 
+In native LinkML rule conditions, `value_presence` takes precedence over
+`required` on the same slot. A key with an explicit null counts as present if
+the slot allows null structurally. `ABSENT` requires the key to be missing.
+These per-slot semantics match the pinned LinkML JSON Schema validator for
+optional scalar slots. Custom rules still use the original `exists` behavior.
+Recompile saved bundles to apply the change.
+
 To validate independent alternatives, call `Session.fork()` or
 `PatchSession.fork()` before changing the parent. Each fork starts at the
 parent's revision and owns its document or records, reverse references,

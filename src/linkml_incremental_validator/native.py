@@ -32,16 +32,15 @@ def condition(block, fields, slot=None, depth=0):
             require(field in fields, "unknown field " + field)
             parts.append(condition(spec, fields, field, depth + 1))
     else:
-        if "required" in block:
-            require(block["required"] is True, "required:false unsupported")
-        if block.get("required"):
-            parts.append({"required_key": slot})
         if "value_presence" in block:
             v = block["value_presence"]
             require(v in ("PRESENT", "ABSENT"), "unsupported presence")
-            parts.append(
-                {"exists": slot} if v == "PRESENT" else {"not": {"exists": slot}}
-            )
+            # LinkML 1.12.2 uses key presence and gives this condition precedence.
+            key = {"required_key": slot}
+            parts.append(key if v == "PRESENT" else {"not": key})
+        elif "required" in block:
+            require(block["required"] is True, "required:false unsupported")
+            parts.append({"required_key": slot})
         if "pattern" in block:
             parts.append({"matches": [slot, block["pattern"]]})
         if "equals_string_in" in block:
