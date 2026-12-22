@@ -12,6 +12,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Reject unsupported key-only inline maps during compilation instead of validating them as arrays.
 - Match LinkML rule conditions by key presence, giving `value_presence` precedence over `required`.
 - Preserve direct boolean expressions on single non-inlined class IDs and reject unsupported inlined or multivalued reference expressions.
 - Reject `range_expression` on class-reference slots at compilation instead of silently dropping the constraint during ID normalization.

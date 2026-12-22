@@ -116,6 +116,14 @@ schema can still reject an explicit null. The compiler rejects these expressions
 on inlined and multivalued class references rather than dropping them. Recompile
 saved bundles from their source schemas to apply these checks.
 
+The compiler rejects multivalued inline maps whose item class has a
+`key: true` slot but no `identifier: true` slot. LinkML can use the key
+within the map; the incremental validator does not treat it as a global
+identifier. To keep the map, use LinkML's built-in validator without this
+plugin. If you control both the schema and the data, set
+`inlined_as_list: true` and pass an array with an explicit key in each item.
+Recompile saved bundles from their source schemas to apply this check.
+
 ### Standalone first, storage agnostic, optional integrations
 
 - Start in memory. Add the standard-library `SQLiteJournal` only if local history and restart recovery are needed.
