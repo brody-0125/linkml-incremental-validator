@@ -8,6 +8,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Document the Runtime 1.12.2 SchemaView retention limitation during repeated successful or failed schema compilation.
 - Document how to preserve explicit null values when LinkML 1.12.2's default JSON CLI loader would remove them.
 
 ### Fixed
