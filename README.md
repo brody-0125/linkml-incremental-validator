@@ -27,6 +27,21 @@ surface. Pre-release builds and new Store backends are not supported until
 their CLI, incremental validation, and adapter checks pass. The table does
 not promise ongoing maintenance for older validator releases.
 
+In Runtime 1.12.2, repeated calls to
+`compile_schema(path)` construct a new SchemaView. The pinned runtime's
+shared method caches retain those views even after the returned bundle is
+discarded. A failed compilation with an unknown root also retains a view.
+Reuse the compiled bundle for repeated validation instead of compiling it
+for every input. Do not clear global SchemaView caches in a shared process;
+other active views may depend on them. For an application that must compile
+many schemas, measure the workload in its own process and consider bounded
+worker lifetimes until a supported upstream fix is available.
+
+[Lifetime probe and measurement](bench/schema_view_lifetime.md) records the
+observed pinned behavior, not a guarantee of memory consumption in other
+workloads. See the [upstream issue](https://github.com/linkml/linkml/issues/3735)
+and [proposed fix](https://github.com/linkml/linkml/pull/4270).
+
 ### Run the examples
 
 The wheel does not install an `examples/` directory. To find the version you
