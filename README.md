@@ -1,6 +1,12 @@
 # LinkML Incremental Validator
 
-An independent Python library and external LinkML Validator plugin for dependency-aware incremental validation, change impact analysis, and violation lifecycle tracking. This project is not an official LinkML distribution.
+Validate JSON Patch updates to LinkML datasets in Python. Recheck affected
+rules, including those on records that reference the edited object. Preview
+updates before accepting them and track violations across revisions.
+Structural changes may require a full pass.
+
+This independent library also provides an external LinkML Validator plugin.
+It is not an official LinkML distribution.
 
 ## Quick start
 
@@ -13,6 +19,32 @@ python -m venv .venv
 . .venv/bin/activate
 python -m pip install linkml-incremental-validator
 ```
+
+### Try a change without downloading example files
+
+The demo is included in builds from this checkout. Until a release includes
+it, run `python -m pip install .` from the repository root first.
+
+```sh
+python -m linkml_incremental_validator.demo
+```
+
+A 7 °C reading exceeds the first proposed limit. The second change is
+accepted at the same starting revision.
+
+```text
+max_c=5 rejected revision=0
+max_c=9 accepted revision=1
+```
+
+| Task | Guide |
+| --- | --- |
+| Check a single patch | [JSON Patch validation](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/json-patch-validation.md) |
+| Keep state between edits | [Validate changed records](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/validate-changed-records.md) |
+| Follow references | [Referential integrity](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/referential-integrity.md) |
+| Reject an invalid update | [Admission control](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/admission-control.md) |
+| Read committed changes | [LinkML Store](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/linkml-store-integration.md) |
+| Choose an evaluation strategy | [Full versus incremental](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/full-vs-incremental.md) |
 
 ### LinkML compatibility
 
@@ -42,7 +74,7 @@ observed pinned behavior, not a guarantee of memory consumption in other
 workloads. See the [upstream issue](https://github.com/linkml/linkml/issues/3735)
 and [proposed fix](https://github.com/linkml/linkml/pull/4270).
 
-### Run the examples
+### Run the extended examples
 
 The wheel does not install an `examples/` directory. To find the version you
 installed, run `python -m pip show linkml-incremental-validator`. Download the
