@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Try JSON Patch admission with `python -m linkml_incremental_validator.demo` using the bundled schema and rules.
+
 ### Changed
 
 - Document the Runtime 1.12.2 SchemaView retention limitation during repeated successful or failed schema compilation.
