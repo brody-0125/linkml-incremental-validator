@@ -22,6 +22,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Preserve direct boolean expressions on single non-inlined class IDs and reject unsupported inlined or multivalued reference expressions.
 - Reject `range_expression` on class-reference slots at compilation instead of silently dropping the constraint during ID normalization.
 - Reject unsupported class-level LinkML boolean expressions at compilation, including inherited expressions and expressions on flat document roots, instead of silently omitting them.
+- Reject `equals_expression` on processed slots during compilation instead of silently omitting the constraint.
 
 ## [0.2.3] - 2026-12-20
 
