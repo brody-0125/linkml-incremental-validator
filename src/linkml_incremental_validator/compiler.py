@@ -88,6 +88,14 @@ def project(view, classes):
                     slot.range_expression is None,
                     f"Unsupported range_expression on class-reference slot {cls}.{p}",
                 )
+                # Membership predicates on reference collections would be lost
+                # when the generated property is replaced with an ID array.
+                if many:
+                    for operator in ("has_member", "all_members"):
+                        require(
+                            getattr(slot, operator) is None,
+                            f"Unsupported {operator} on class-reference slot {cls}.{p}",
+                        )
                 boolean_keywords = {
                     keyword
                     for operator, keyword in (

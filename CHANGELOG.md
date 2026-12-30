@@ -24,6 +24,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Reject unsupported class-level LinkML boolean expressions at compilation, including inherited expressions and expressions on flat document roots, instead of silently omitting them.
 - Reject `equals_expression` on processed slots during compilation instead of silently omitting the constraint.
 
+- Reject unsupported `has_member` and `all_members` constraints on class-reference collections at compilation instead of silently dropping membership predicates.
+
 ## [0.2.3] - 2026-12-20
 
 ### Fixed

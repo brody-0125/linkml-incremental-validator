@@ -163,6 +163,14 @@ restriction applies to both CLI validation and bundles built with
 older bundles from their source schemas; a saved bundle cannot recover a
 predicate lost during compilation.
 
+The compiler also rejects `has_member` and `all_members` on multivalued
+class-reference slots, including inlined objects, non-inlined IDs, inherited
+slots, and flat document roots. It cannot safely retain these membership
+predicates when replacing the collection with ID edges. Ordinary scalar-list
+membership constraints remain supported; use LinkML's built-in validator
+without this plugin for reference collection membership. Recompile saved
+bundles from their source schemas to detect previously omitted constraints.
+
 Direct `any_of`, `all_of`, `exactly_one_of`, and `none_of` expressions on a
 single non-inlined class ID retain the rules and null behavior of the generated
 LinkML schema. For example, an optional slot may be omitted, but the generated
