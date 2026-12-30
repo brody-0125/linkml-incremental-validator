@@ -118,7 +118,13 @@ def project(view, classes):
                 s["ref"] = t
                 t = "string"
             elif t in raw.get("enums", {}):
-                s["values"] = list(raw["enums"][t].permissible_values)
+                enum = raw["enums"][t]
+                # Preserve the existing conservative literal checks for composed
+                # enums. An unenumerated, non-composed enum has no local whitelist.
+                if enum.permissible_values or any(
+                    getattr(enum, key) for key in ("inherits", "include", "minus", "is_a", "mixins", "apply_to")
+                ):
+                    s["values"] = list(enum.permissible_values)
                 t = "string"
             require(t in TYPES, "unknown range " + t)
             s["type"] = t
