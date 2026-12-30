@@ -53,6 +53,10 @@ def project(view, classes):
         ids = []
         for slot in view.class_induced_slots(cls):
             p = str(slot.name)
+            require(
+                slot.equals_expression is None,
+                f"Unsupported equals_expression on slot {cls}.{p}",
+            )
             t = str(slot.range or "string")
             require("." not in p and p, "invalid field name")
             many = bool(slot.multivalued)

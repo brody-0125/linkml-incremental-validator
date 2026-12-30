@@ -139,6 +139,13 @@ remove the key (for example, use a JSON Patch `remove` operation when the key
 exists) rather than replacing its value with `null`. Required slots still
 cannot be omitted.
 
+Slots with `equals_expression` are not supported. Compilation rejects this
+constraint on processed slots, including inherited slots and flat document
+roots, before snapshot or patch validation. The pinned LinkML JSON Schema
+validator does not evaluate these expressions either; `structural="official"`
+is not a workaround. Literal equality constraints remain supported. Recompile
+older bundles from their source schemas to detect omitted expressions.
+
 Class-level `all_of`, `any_of`, `exactly_one_of`, and `none_of` are not
 supported. Compilation rejects nonempty expressions on classes it processes,
 including expressions inherited from ancestors and expressions on a flat document
