@@ -186,6 +186,12 @@ plugin. If you control both the schema and the data, set
 `inlined_as_list: true` and pass an array with an explicit key in each item.
 Recompile saved bundles from their source schemas to apply this check.
 
+Custom rules allow string literals for enum slots with no enumerated
+permissible values and no enum composition. The pinned JSON Schema generator
+validates these slots as strings; this does not establish membership in an
+external ontology. Explicit finite enums and composed enum literal checks retain
+their existing restrictions. Recompile saved bundles to use this behavior.
+
 ### Standalone first, storage agnostic, optional integrations
 
 - Start in memory. Add the standard-library `SQLiteJournal` only if local history and restart recovery are needed.

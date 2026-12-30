@@ -26,6 +26,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Reject unsupported `has_member` and `all_members` constraints on class-reference collections at compilation instead of silently dropping membership predicates.
 
+- Allow string rule literals for non-composed enums without enumerated permissible values while preserving finite enum checks.
+
 ## [0.2.3] - 2026-12-20
 
 ### Fixed
