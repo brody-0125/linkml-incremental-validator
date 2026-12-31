@@ -11,6 +11,7 @@ def layout(view, root):
     q = deque([root])
     edges = {}
     fields = {}
+    any_ranges = set()
     while q:
         c = q.popleft()
         if c in fields:
@@ -19,7 +20,27 @@ def layout(view, root):
         edges[c] = {}
         for s in fields[c]:
             dest = str(s.range)
-            if view.get_class(dest):
+            target = view.get_class(dest)
+            # The pinned generator treats this exact class URI as a value, not
+            # a child record. Its property schema must survive normalization.
+            if target and target.class_uri == "linkml:Any":
+                if (
+                    s.identifier or s.key
+                    or s.range_expression is not None
+                    or s.has_member is not None or s.all_members is not None
+                    or target.is_a or target.mixins or view.class_induced_slots(dest)
+                    or target.rules or target.unique_keys
+                    or any(getattr(target, op) for op in (
+                        "all_of", "any_of", "exactly_one_of", "none_of"
+                    ))
+                ):
+                    raise ValueError(
+                        f"Unsupported linkml:Any range on {c}.{s.name}: "
+                        "use an empty marker class without key or reference constraints"
+                    )
+                any_ranges.add(dest)
+                continue
+            if target:
                 q.append(dest)
                 anon = not any(t.identifier for t in view.class_induced_slots(dest))
                 # LinkML uses local keys for dictionary layout, not for global identity.
@@ -35,7 +56,7 @@ def layout(view, root):
                         if not s.multivalued
                         else ("list" if s.inlined_as_list or anon else "map")
                     )
-    model = project(view, list(fields))
+    model = project(view, list(fields), any_ranges)
     mapping = {str(s.name): str(s.range) for s in fields[root]}
     flat = (
         len(mapping) > 0
