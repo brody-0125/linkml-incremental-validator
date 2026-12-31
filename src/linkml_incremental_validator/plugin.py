@@ -4,9 +4,22 @@ import json
 
 from linkml.validator.plugins import ValidationPlugin, JsonschemaValidationPlugin
 from linkml.validator.report import Severity, ValidationResult
+from linkml.validator.validation_context import ValidationContext
 from .engine import validate, read
 from .incremental import Session
 from .native import prepare
+
+
+class _ExtraSlotsContext(ValidationContext):
+    """Restore the explicit root policy without editing LinkML's shared schema."""
+
+    def __init__(self, context, policy):
+        super().__init__(context.schema_view.schema, context.target_class)
+        self.policy = policy
+
+    def json_schema_validator(self, **options):
+        validator = super().json_schema_validator(**options)
+        return validator.evolve(schema={**validator.schema, "additionalProperties": self.policy})
 
 
 class IncrementalValidationPlugin(ValidationPlugin):
@@ -64,6 +77,11 @@ class IncrementalValidationPlugin(ValidationPlugin):
         self.bundle, self.mapping = prepare(
             context.schema_view, context.target_class, self.rules
         )
+        self.extra_context = None
+        if self.official and "document" in self.bundle:
+            policy = self.bundle["model"][context.target_class]["shape"]["additionalProperties"]
+            if policy is not False:
+                self.extra_context = _ExtraSlotsContext(context, policy)
         self.session = None
         self.stats = None
         if self.base is not None:
@@ -80,7 +98,7 @@ class IncrementalValidationPlugin(ValidationPlugin):
     def process(self, instance, context):
         if self.mode == "snapshot":
             if self.official:
-                errors = list(self.official.process(instance, context))
+                errors = list(self.official.process(instance, self.extra_context or context))
                 if errors:
                     yield from errors
                     return
@@ -129,4 +147,5 @@ class IncrementalValidationPlugin(ValidationPlugin):
             )
 
     def post_process(self, context):
+        self.extra_context = None
         self.session = None

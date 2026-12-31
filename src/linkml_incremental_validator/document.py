@@ -61,6 +61,8 @@ def layout(view, root):
     flat = (
         len(mapping) > 0
         and all(edges[root].get(p) == "list" for p in mapping)
+        # The flat fast path drops the root row and cannot store dynamic keys.
+        and model[root]["shape"]["additionalProperties"] is False
         and root not in mapping.values()
         and len(set(mapping.values())) == len(mapping)
         and not view.get_class(root).rules
