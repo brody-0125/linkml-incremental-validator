@@ -1,5 +1,7 @@
 """Convert a bounded LinkML inline tree to class collections."""
 
+from linkml_runtime.utils.formatutils import underscore
+
 from .compiler import project
 
 PATH = "__liv_path"
@@ -21,7 +23,7 @@ def layout(view, root):
         edges[c] = {}
         # Match the JSON Schema generator, including induced aliases. A rule
         # path must never identify two slots in the same class.
-        names = {str(s.name): str(s.alias or s.name) for s in fields[c]}
+        names = {str(s.name): underscore(str(s.alias or s.name)) for s in fields[c]}
         bindings[c] = names
         seen = set()
         for s in fields[c]:

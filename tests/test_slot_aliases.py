@@ -3,6 +3,7 @@ from copy import deepcopy
 
 import pytest
 import yaml
+from linkml.validator.validation_context import ValidationContext
 from linkml_runtime.utils.schemaview import SchemaView
 
 from linkml_incremental_validator import PatchSession, compile_schema
@@ -153,3 +154,47 @@ def test_shared_rule_operand_binds_in_the_target_class_and_follows_references():
         ("MATCH", "Order/b")
     ]
     assert shared == {"exists": "sku"}
+
+
+@pytest.mark.parametrize("alias", ["unique-id", "unique  id", "unique,id", "$schema"])
+def test_identifier_uses_the_generated_property(alias):
+    raw = schema()
+    raw["classes"]["Item"]["attributes"]["id"]["alias"] = alias
+    view = SchemaView(yaml.safe_dump(raw))
+    validator = ValidationContext(view.schema, "Item").json_schema_validator(
+        closed=True, include_range_class_descendants=True
+    )
+    name, = validator.schema["properties"]
+    assert validator.is_valid({name: "a"})
+    bundle = compile_doc(raw)
+    assert bundle["model"]["Item"]["id"] == name
+    assert PatchSession(bundle, {"items": [{name: "a"}]}).report()["conforms"]
+    if alias != name:
+        assert not PatchSession(bundle, {"items": [{alias: "a"}]}).report()["conforms"]
+
+
+@pytest.mark.parametrize("mode", ["full", "incremental"])
+def test_normalized_collection_and_inherited_key(mode):
+    raw = schema()
+    classes = raw["classes"]
+    classes["Doc"]["attributes"]["items"].update(alias="order-items", required=True)
+    classes["Base"] = {"attributes": {"sku": {"range": "string", "alias": "product code"}}}
+    classes["Item"].update(is_a="Base", unique_keys={"by_sku": {"unique_key_slots": ["sku"]}})
+    bundle = compile_doc(raw)
+    data = {"order_items": [{"id": "1", "product_code": "A"}, {"id": "2", "product_code": "B"}]}
+    session = PatchSession(bundle, data, mode=mode)
+    assert session.report()["conforms"]
+    for i, value in enumerate(["A", "C"]):
+        result = session.apply(
+            [{"op": "replace", "path": "/order_items/1/product_code", "value": value}],
+            expected_revision=i,
+        )
+        assert result["stats"]["strategy"] == mode
+        assert result["report"]["conforms"] == (value == "C")
+    assert session.snapshot()["order_items"][1]["product_code"] == "C"
+
+
+def test_normalization_cannot_merge_distinct_slots():
+    raw = schema(a={"alias": "item-id"}, b={"alias": "item id"})
+    with pytest.raises(ValueError, match="Ambiguous serialized field Item.item_id"):
+        compile_doc(raw)
