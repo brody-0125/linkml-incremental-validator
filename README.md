@@ -141,10 +141,13 @@ cannot be omitted.
 
 **Slot aliases.** Use serialized names in input data and JSON Pointers. For
 a slot named `sku` with `alias: product_code`, declare a LinkML unique key
-on `sku` and patch `/items/0/product_code`. Custom rule paths accept either
-name. The compiler resolves each path segment in its own class and reports
-the serialized path. It rejects duplicate names, aliases that shadow another
-slot, dotted names and the reserved `__liv_path` field.
+on `sku` and patch `/items/0/product_code`. LinkML 1.12.2 normalizes aliases:
+`product-code` and `product code` both produce `product_code`. Use that
+generated spelling in the document, not the literal alias. Custom rule
+paths accept the slot name or the generated name. The compiler resolves
+each path segment in its own class and reports the serialized path. It
+rejects names that collide after normalization, aliases that shadow
+another slot, dotted names and the reserved `__liv_path` field.
 
 Recompile older bundles from the source schema and rules before reopening a
 session. Loading a saved bundle does not rebind its paths. With

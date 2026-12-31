@@ -173,9 +173,8 @@ def project(view, bindings, any_ranges):
             .schema
         )
         props = dict(source.get("properties", {}))
-        for name, field in bindings[cls].items():
-            if field != name:
-                require(field in props, f"Missing generated property {cls}.{field}")
+        for field in bindings[cls].values():
+            require(field in props, f"Missing generated property {cls}.{field}")
         if ids[0] == "__liv_path":
             props[ids[0]] = {"type": "string"}
         for field, meta in specs.items():
