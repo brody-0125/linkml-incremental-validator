@@ -17,6 +17,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Honor explicit LinkML `extra_slots` in snapshots and JSON Patch. Recompile affected bundles. Collection roots that accept extra keys now retain their root row.
+
 - Preserve scalar and open-object values in slots that use an empty `linkml:Any` marker class. Recompile saved bundles to use the generated value schema instead of a class reference.
 
 - Reject unsupported key-only inline maps during compilation instead of validating them as arrays.

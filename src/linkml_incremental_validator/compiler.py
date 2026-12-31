@@ -4,6 +4,7 @@ import yaml
 
 from .engine import NUM, OPS, TYPES, pairs, re
 from linkml.validator.validation_context import ValidationContext
+from linkml_runtime.utils.formatutils import camelcase
 
 
 class Strict(yaml.SafeLoader):
@@ -47,6 +48,14 @@ def project(view, classes, any_ranges):
                     not getattr(definition, name),
                     f"Unsupported class-level LinkML expression {base}.{name} (compiling {cls})",
                 )
+        extra = view.get_class(cls).extra_slots
+        if extra and extra.range_expression:
+            expression = extra.range_expression
+            require(
+                expression.range not in view.all_classes()
+                and expression.equals_expression is None,
+                f"Unsupported extra_slots on {cls}: dynamic keys need a scalar value schema",
+            )
         specs = {}
         optional_equalities = set()
         scalar_reference_booleans = {}
@@ -205,10 +214,17 @@ def project(view, classes, any_ranges):
                             {"if": {"not": {"type": "null"}}, "then": equalities},
                         ]
                         props[field] = normalized
+        # LinkML 1.12.2 rebuilds a cached root with additionalProperties=False.
+        # The class definition retains the explicit policy on both cache paths.
+        additional = False
+        if extra:
+            definition = source.get("$defs", {}).get(camelcase(cls), {})
+            require("additionalProperties" in definition, f"Missing extra_slots schema for {cls}")
+            additional = definition["additionalProperties"]
         shape = {
             "type": "object",
             "properties": props,
-            "additionalProperties": False,
+            "additionalProperties": additional,
             "$defs": source.get("$defs", {}),
             "required": source.get("required", []),
         }
