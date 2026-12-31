@@ -178,6 +178,25 @@ schema can still reject an explicit null. The compiler rejects these expressions
 on inlined and multivalued class references rather than dropping them. Recompile
 saved bundles from their source schemas to apply these checks.
 
+A slot targeting an empty class with `class_uri: linkml:Any` keeps its
+value in the parent record. It does not create a child record or a reference.
+The pinned LinkML 1.12.2 schema accepts JSON scalars and open objects here.
+For an array of values, declare `multivalued: true`. A single-valued slot
+does not accept an array. The generated schema still governs nulls and
+required keys.
+
+You can test presence or count values. The compiler rejects typed comparisons,
+unique keys and `distinct` on these opaque values. Do not give the marker
+class fields, inheritance or rules. For those shapes use the built-in LinkML
+validator without this plugin. Recompile saved bundles to apply the new layout.
+
+For LinkML Store, verify that your backend preserves JSON types before
+relying on this check. In a LinkML Store 0.3.2 DuckDB collection, both
+the Boolean `false` and the string `"false"` came back as the string
+`"false"` before the adapter read them. Validate the original typed
+document if the distinction matters. The plugin cannot recover the
+original type from that string.
+
 The compiler rejects multivalued inline maps whose item class has a
 `key: true` slot but no `identifier: true` slot. LinkML can use the key
 within the map; the incremental validator does not treat it as a global

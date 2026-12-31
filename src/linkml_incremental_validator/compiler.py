@@ -34,7 +34,7 @@ def load(path):
     return yaml.load(Path(path).read_text(), Loader=Strict)
 
 
-def project(view, classes):
+def project(view, classes, any_ranges):
     raw = {"classes": classes, "types": view.all_types(), "enums": view.all_enums()}
     out = {}
     for cls in raw["classes"]:
@@ -82,6 +82,11 @@ def project(view, classes):
                 hi = 1 if hi is None else hi
             require(hi is None or hi >= lo, "impossible cardinality " + p)
             s = dict(many=many, min=lo, max=hi, checks=[])
+            if t in any_ranges:
+                # Opaque JSON uses the original generated property and $defs.
+                # It has no record identity, reference edge or scalar rule type.
+                specs[p] = dict(s, type="json")
+                continue
             if t in raw["classes"]:
                 # Projecting the value to an ID would drop its range predicate.
                 require(
@@ -218,7 +223,7 @@ def lint(m, r):
     require(r.get("severity", "ERROR") in ("ERROR", "WARNING"), "bad severity")
     require(("assert" in r) ^ ("unique" in r), "choose assert or unique")
 
-    def path(p):
+    def path(p, *, typed=True):
         require(type(p) == str and 0 < len(p.split(".")) <= 8, "invalid path")
         cls = r["target"]
         many = False
@@ -227,16 +232,17 @@ def lint(m, r):
             s = m[cls]["fields"][k]
             cls = s.get("ref")
             many |= s["many"]
+        require(not typed or s["type"] != "json", "unsupported rule path to linkml:Any: " + p)
         return s, many
 
     if "field" in r:
-        path(r["field"])
+        path(r["field"], typed=False)
 
     def term(o):
         require(isinstance(o, dict) and len(o) == 1, "one operand required")
         k, v = next(iter(o.items()))
         if k == "count":
-            path(v)
+            path(v, typed=False)
             return {"type": "integer"}, False
         if k == "path":
             return path(v)
@@ -260,7 +266,7 @@ def lint(m, r):
         elif op == "not":
             expr(a, d + 1)
         elif op in ("exists", "distinct", "required_key"):
-            _, many = path(a)
+            _, many = path(a, typed=op == "distinct")
             require(op != "distinct" or many, "distinct needs list")
         else:
             require(

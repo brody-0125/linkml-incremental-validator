@@ -17,6 +17,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Preserve scalar and open-object values in slots that use an empty `linkml:Any` marker class. Recompile saved bundles to use the generated value schema instead of a class reference.
+
 - Reject unsupported key-only inline maps during compilation instead of validating them as arrays.
 - Match LinkML rule conditions by key presence, giving `value_presence` precedence over `required`.
 - Preserve direct boolean expressions on single non-inlined class IDs and reject unsupported inlined or multivalued reference expressions.
