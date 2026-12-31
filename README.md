@@ -139,6 +139,19 @@ remove the key (for example, use a JSON Patch `remove` operation when the key
 exists) rather than replacing its value with `null`. Required slots still
 cannot be omitted.
 
+**Slot aliases.** Use serialized names in input data and JSON Pointers. For
+a slot named `sku` with `alias: product_code`, declare a LinkML unique key
+on `sku` and patch `/items/0/product_code`. Custom rule paths accept either
+name. The compiler resolves each path segment in its own class and reports
+the serialized path. It rejects duplicate names, aliases that shadow another
+slot, dotted names and the reserved `__liv_path` field.
+
+Recompile older bundles from the source schema and rules before reopening a
+session. Loading a saved bundle does not rebind its paths. With
+`structural="official"`, LinkML 1.12.2 can still require the original name
+in a native rule condition before the plugin runs its checks. Use the default
+strict mode for those rules.
+
 Slots with `equals_expression` are not supported. Compilation rejects this
 constraint on processed slots, including inherited slots and flat document
 roots, before snapshot or patch validation. The pinned LinkML JSON Schema

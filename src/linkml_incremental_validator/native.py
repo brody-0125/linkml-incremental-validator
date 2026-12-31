@@ -82,16 +82,17 @@ def condition(block, fields, slot=None, depth=0):
     return parts[0] if len(parts) == 1 else {"all": parts}
 
 
-def native_rules(view, model):
+def native_rules(view, model, bindings):
     out = {}
-    for cls, meta in model.items():
+    for cls in model:
+        fields = bindings[cls]
         for base in reversed(view.class_ancestors(cls, reflexive=True)):
             raw = json.loads(json_dumper.dumps(view.get_class(base)))
             for name, u in raw.get("unique_keys", {}).items():
                 keys(u, "unique_key_name unique_key_slots consider_nulls_inequal")
                 slots = u["unique_key_slots"]
                 require(
-                    slots and all(p in meta["fields"] for p in slots),
+                    slots and all(p in fields for p in slots),
                     "unknown unique slot",
                 )
                 item = dict(
@@ -119,10 +120,10 @@ def native_rules(view, model):
                 item = {
                     "target": cls,
                     "message": r.get("description") or f"{cls} rule {i + 1}",
-                    "assert": condition(r["postconditions"], meta["fields"]),
+                    "assert": condition(r["postconditions"], fields),
                 }
                 if "preconditions" in r:
-                    item["when"] = condition(r["preconditions"], meta["fields"])
+                    item["when"] = condition(r["preconditions"], fields)
                 if "elseconditions" in r or r.get("bidirectional"):
                     pre = item.pop("when")
                     post = item["assert"]
@@ -132,7 +133,7 @@ def native_rules(view, model):
                             {
                                 "any": [
                                     pre,
-                                    condition(r["elseconditions"], meta["fields"]),
+                                    condition(r["elseconditions"], fields),
                                 ]
                             }
                         )
@@ -147,8 +148,8 @@ def prepare(view, root, rules=None):
     require(view.get_class(root) is not None, "unknown snapshot class")
     from .document import layout
 
-    model, mapping, tree = layout(view, root)
-    native = native_rules(view, model)
+    model, mapping, tree, bindings = layout(view, root)
+    native = native_rules(view, model, bindings)
     doc = load(rules) if isinstance(rules, (str, Path)) else rules
     if doc is None:
         doc = {"rules": []}
@@ -173,6 +174,7 @@ def prepare(view, root, rules=None):
             version=doc.get("version") or view.schema.version or "unversioned",
             rules=items,
         ),
+        bindings,
     )
     bundle["collections"] = mapping
     if tree:

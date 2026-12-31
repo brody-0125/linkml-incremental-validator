@@ -1,3 +1,4 @@
+from copy import deepcopy
 from pathlib import Path
 
 import yaml
@@ -35,8 +36,8 @@ def load(path):
     return yaml.load(Path(path).read_text(), Loader=Strict)
 
 
-def project(view, classes, any_ranges):
-    raw = {"classes": classes, "types": view.all_types(), "enums": view.all_enums()}
+def project(view, bindings, any_ranges):
+    raw = {"classes": bindings, "types": view.all_types(), "enums": view.all_enums()}
     out = {}
     for cls in raw["classes"]:
         # A class expression cannot be evaluated on the normalized ID-edge model.
@@ -61,13 +62,12 @@ def project(view, classes, any_ranges):
         scalar_reference_booleans = {}
         ids = []
         for slot in view.class_induced_slots(cls):
-            p = str(slot.name)
+            p = bindings[cls][slot.name]
             require(
                 slot.equals_expression is None,
                 f"Unsupported equals_expression on slot {cls}.{p}",
             )
             t = str(slot.range or "string")
-            require("." not in p and p, "invalid field name")
             many = bool(slot.multivalued)
 
             seen = set()
@@ -173,6 +173,9 @@ def project(view, classes, any_ranges):
             .schema
         )
         props = dict(source.get("properties", {}))
+        for name, field in bindings[cls].items():
+            if field != name:
+                require(field in props, f"Missing generated property {cls}.{field}")
         if ids[0] == "__liv_path":
             props[ids[0]] = {"type": "string"}
         for field, meta in specs.items():
@@ -232,36 +235,42 @@ def project(view, classes, any_ranges):
     return out
 
 
-def lint(m, r):
+def lint(m, r, bindings):
     keys(r, "id target field message severity when assert unique")
     require(r["target"] in m, "unknown target")
     require(isinstance(r["message"], str) and r["message"].strip(), "message required")
     require(r.get("severity", "ERROR") in ("ERROR", "WARNING"), "bad severity")
     require(("assert" in r) ^ ("unique" in r), "choose assert or unique")
 
-    def path(p, *, typed=True):
+    def path(container, key, *, typed=True):
+        # Bind only path operands. In particular, leave string literals alone.
+        p = container[key]
         require(type(p) == str and 0 < len(p.split(".")) <= 8, "invalid path")
         cls = r["target"]
         many = False
+        parts = []
         for k in p.split("."):
+            k = bindings.get(cls, {}).get(k, k)
+            parts.append(k)
             require(cls and k in m[cls]["fields"], "unknown path " + p)
             s = m[cls]["fields"][k]
             cls = s.get("ref")
             many |= s["many"]
         require(not typed or s["type"] != "json", "unsupported rule path to linkml:Any: " + p)
+        container[key] = ".".join(parts)
         return s, many
 
     if "field" in r:
-        path(r["field"], typed=False)
+        path(r, "field", typed=False)
 
     def term(o):
         require(isinstance(o, dict) and len(o) == 1, "one operand required")
         k, v = next(iter(o.items()))
         if k == "count":
-            path(v, typed=False)
+            path(o, k, typed=False)
             return {"type": "integer"}, False
         if k == "path":
-            return path(v)
+            return path(o, k)
         require(k == "value" and type(v) in (int, float, str, bool), "bad literal")
         return None, False
 
@@ -276,13 +285,15 @@ def lint(m, r):
             for sub in a:
                 expr(sub, d + 1)
         elif op == "matches":
-            spec, many = path(a[0])
+            if isinstance(a, tuple):
+                e[op] = a = list(a)
+            spec, many = path(a, 0)
             require(not many and spec["type"] == "string", "pattern needs scalar text")
             re.compile(a[1])
         elif op == "not":
             expr(a, d + 1)
         elif op in ("exists", "distinct", "required_key"):
-            _, many = path(a, typed=op == "distinct")
+            _, many = path(e, op, typed=op == "distinct")
             require(op != "distinct" or many, "distinct needs list")
         else:
             require(
@@ -324,16 +335,18 @@ def lint(m, r):
         expr(r["assert"])
     else:
         require(isinstance(r["unique"], list) and r["unique"], "unique needs paths")
-        for k in r["unique"]:
-            require(not path(k)[1], "unique requires scalar")
+        for i in range(len(r["unique"])):
+            require(not path(r["unique"], i)[1], "unique requires scalar")
 
 
-def compile_rules(m, doc):
+def compile_rules(m, doc, bindings):
     keys(doc, "version rules")
     require(
         type(doc["version"]) == str and doc["version"] and type(doc["rules"]) == list,
         "version and rules required",
     )
+    # A shared expression can bind to different aliases in different targets.
+    doc = {**doc, "rules": [deepcopy(r) for r in doc["rules"]]}
     seen = set()
     for r in doc["rules"]:
         i = r["id"]
@@ -345,7 +358,7 @@ def compile_rules(m, doc):
         )
         seen.add(i)
         try:
-            lint(m, r)
+            lint(m, r, bindings)
         except Exception as error:
             raise ValueError(f"{i}: {error}") from error
     return dict(format=1, model=m, **doc)

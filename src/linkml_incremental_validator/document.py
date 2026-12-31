@@ -11,6 +11,7 @@ def layout(view, root):
     q = deque([root])
     edges = {}
     fields = {}
+    bindings = {}
     any_ranges = set()
     while q:
         c = q.popleft()
@@ -18,7 +19,18 @@ def layout(view, root):
             continue
         fields[c] = view.class_induced_slots(c)
         edges[c] = {}
+        # Match the JSON Schema generator, including induced aliases. A rule
+        # path must never identify two slots in the same class.
+        names = {str(s.name): str(s.alias or s.name) for s in fields[c]}
+        bindings[c] = names
+        seen = set()
         for s in fields[c]:
+            field = names[s.name]
+            if field in seen or (field != s.name and field in names):
+                raise ValueError(f"Ambiguous serialized field {c}.{field}")
+            if PATH in (field, s.name) or "." in field or "." in s.name or not field:
+                raise ValueError(f"Invalid serialized field {c}.{field}")
+            seen.add(field)
             dest = str(s.range)
             target = view.get_class(dest)
             # The pinned generator treats this exact class URI as a value, not
@@ -51,13 +63,13 @@ def layout(view, root):
                         "or validate the map with LinkML's built-in validator"
                     )
                 if s.inlined or s.inlined_as_list or anon:
-                    edges[c][str(s.name)] = (
+                    edges[c][field] = (
                         "one"
                         if not s.multivalued
                         else ("list" if s.inlined_as_list or anon else "map")
                     )
-    model = project(view, list(fields), any_ranges)
-    mapping = {str(s.name): str(s.range) for s in fields[root]}
+    model = project(view, bindings, any_ranges)
+    mapping = {bindings[root][s.name]: str(s.range) for s in fields[root]}
     flat = (
         len(mapping) > 0
         and all(edges[root].get(p) == "list" for p in mapping)
@@ -77,8 +89,8 @@ def layout(view, root):
     )
     if flat:
         del model[root]
-        return model, mapping, None
-    return model, mapping, dict(root=str(root), edges=edges)
+        return model, mapping, None, bindings
+    return model, mapping, dict(root=str(root), edges=edges), bindings
 
 
 def escape(s):
