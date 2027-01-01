@@ -284,6 +284,12 @@ different conflict, so that policy can allow the new conflict. Conversely,
 reordering rows can move the finding to another record and cause a rejection.
 Use `snapshot_impact` when a review must tell those conflicts apart.
 
+The `repair` policy lets a dataset with structural defects improve in steps.
+It allows an edit that removes at least one defect and adds none, and reports
+progress in `repair`. Coverage stays partial and rules stay unevaluated until
+the last defect is gone. See [admission control](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/admission-control.md)
+for how findings revealed by the last repair are handled.
+
 ## Verify locally
 
 ```sh
