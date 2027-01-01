@@ -7,6 +7,7 @@ from math import isfinite
 from .incremental import Session
 from .patch import PatchSession
 from .metrics import empty_work, measure_rule_work
+from .repair import assess
 
 
 @dataclass(frozen=True)
@@ -41,19 +42,23 @@ class Policy:
             type(self.waivers) != tuple
             or not all(isinstance(w, Waiver) for w in self.waivers)
             or len({(w.code, w.focus) for w in self.waivers}) != len(self.waivers)
-            or self.mode not in ("strict", "no_new_errors", "audit")
+            or self.mode not in ("strict", "no_new_errors", "repair", "audit")
             or type(self.block_warnings) is not bool
             or not isinstance(self.always_block, tuple)
             or not all(isinstance(k, str) and k for k in self.always_block)
         ):
             raise ValueError("invalid policy")
 
-    def decide(self, report, delta):
+    def decide(self, report, delta, repair=None):
         if self.mode == "audit":
             return "notify" if report["results"] else "record"
-        if report["stage"] != "complete" or any(
-            e["code"] in self.always_block for e in report["results"]
-        ):
+        if any(e["code"] in self.always_block for e in report["results"]):
+            return "reject"
+        if repair is not None:
+            # Rules were not evaluated before the edit. Findings that appear
+            # with the last repair cannot be blamed on it.
+            return "allow" if repair["fixed"] and not repair["introduced"] else "reject"
+        if report["stage"] != "complete":
             return "reject"
         candidates = (
             report["results"]
@@ -81,7 +86,7 @@ class Ledger:
         self.active = {}
         self.closed = set()
 
-    def evaluate(self, report, present, *, admission=False, preview=False):
+    def evaluate(self, report, present, *, admission=False, preview=False, repair=None):
         structure = report["stage"] != "complete"
         current = {}
         delta = {
@@ -161,8 +166,12 @@ class Ledger:
             delta=deepcopy(delta),
             coverage="partial" if structure else "complete",
             assessment="valid" if report["conforms"] else "invalid",
-            action=self.policy.decide(decision_report, decision_delta),
+            action=self.policy.decide(decision_report, decision_delta, repair),
         )
+        if repair is not None:
+            result["repair"] = dict(
+                repair, unattributed=[] if structure else deepcopy(report["results"])
+            )
         if not preview and (not admission or result["action"] == "allow"):
             self.active = deepcopy(current)
             self.closed.update(ended)
@@ -231,8 +240,15 @@ class Gate:
                 )
         with measure_rule_work() as evaluation:
             out = candidate.apply(ops, expected_revision=candidate.rev, explain=True)
+        repair = None
+        if self._ledger.policy.mode == "repair" and s.report()["stage"] != "complete":
+            repair = assess(s, candidate)
         result = self._ledger.evaluate(
-            out["report"], presence(candidate), admission=True, preview=not submit
+            out["report"],
+            presence(candidate),
+            admission=True,
+            preview=not submit,
+            repair=repair,
         )
         accepted = submit and result["action"] == "allow"
         if accepted:
