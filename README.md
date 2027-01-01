@@ -43,6 +43,7 @@ max_c=9 accepted revision=1
 | Keep state between edits | [Validate changed records](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/validate-changed-records.md) |
 | Follow references | [Referential integrity](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/referential-integrity.md) |
 | Review an edited data file in CI | [Review a proposed snapshot](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/review-snapshots.md) |
+| Preview a schema change on existing data | [Review a schema change](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/review-schema-changes.md) |
 | Reject an invalid update | [Admission control](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/admission-control.md) |
 | Read committed changes | [LinkML Store](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/linkml-store-integration.md) |
 | Choose an evaluation strategy | [Full versus incremental](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/full-vs-incremental.md) |
@@ -111,6 +112,7 @@ decides whether a proposed deletion is allowed.
 | Preview a change or apply a local policy before accepting it | `Gate.preview` and `Gate.submit` |
 | Track violations after source changes and recover validation state | `Monitor` with an optional `Journal` |
 | Compare current rules with a proposed rule set | `rule_impact` |
+| Find what a proposed schema does to existing data | `schema_impact` |
 | Find what an edited document broke, apart from existing findings | `snapshot_impact`, or the plugin with `mode: compare` |
 
 The CLI validates one input at a time. For state across changes, use the Python API. Incremental evaluation limits the rules it revisits where dependencies allow it. Structural edits may require a full pass. The default monitor still checks the full source for missed changes before evaluating affected rules.

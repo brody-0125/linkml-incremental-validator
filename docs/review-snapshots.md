@@ -32,7 +32,8 @@ directory where the command runs. Both files go through LinkML's
 default loaders, so a JSON base and a JSON proposal lose null-valued keys in
 the same way. The base must contain exactly one document. Compare mode uses
 the proposal's schema and rules for both files. Use `rule_impact` to review a
-rule change separately.
+rule change separately, and
+[`schema_impact`](review-schema-changes.md) to review a schema change.
 
 ## In Python
 

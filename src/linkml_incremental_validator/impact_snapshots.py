@@ -22,8 +22,11 @@ def load_base(source):
     return items[0]
 
 
-def _signatures(session):
-    """Hash record content, following children that have only a document path."""
+def _signatures(session, names=None):
+    """Hash record content, following children that have only a document path.
+
+    names maps (class, field) to the name the field has on the other side.
+    """
     model = session.model
     done = {}
 
@@ -43,6 +46,12 @@ def _signatures(session):
                     if spec["many"]
                     else visit((target, value))
                 )
+        if names:
+            renamed = {names[cls, f]: v for f, v in row.items() if (cls, f) in names}
+            kept = {f: v for f, v in row.items() if (cls, f) not in names}
+            # A dropped field may have had the name that a renamed one now uses.
+            row = {("\0" + f if f in renamed else f): v for f, v in kept.items()}
+            row.update(renamed)
         text = json.dumps(row, sort_keys=True, default=repr)
         done[key] = sha256(text.encode()).hexdigest()
         return done[key]
@@ -52,26 +61,36 @@ def _signatures(session):
     return done
 
 
-def _match(before, after, old, new):
+def _match(before, after, old, new, classes=None):
     """Map each surviving record to its earlier key.
+
+    classes maps earlier class names to current ones; by default they agree.
 
     Identifiers are authoritative. A record without one is located by array
     position, which shifts, so only unchanged content establishes identity.
     The document root is always the same record.
     """
-    def positional(key):
-        return before.model[key[0]]["id"] == PATH and key[1] != "#"
+    def positional(session):
+        return sorted(
+            (k for k in session.rows if session.model[k[0]]["id"] == PATH and k[1] != "#"),
+            key=session.order.get,
+        )
 
-    same = {k: k for k in after.rows if k in before.rows and not positional(k)}
+    if classes is None:
+        classes = {c: c for c in before.model}
+    earlier = {(classes[k[0]], k[1]): k for k in before.rows if k[0] in classes}
+    paths = positional(after)
+    same = {k: earlier[k] for k in after.rows.keys() - set(paths) if k in earlier}
     spare = defaultdict(list)
-    for key in sorted(filter(positional, before.rows), key=before.order.get):
-        spare[key[0], old[key]].append(key)
+    for key in positional(before):
+        if key[0] in classes:
+            spare[classes[key[0]], old[key]].append(key)
     waiting = []
-    for key in sorted(filter(positional, after.rows), key=after.order.get):
+    for key in paths:
         bucket = spare[key[0], new[key]]
-        if key in bucket:
-            bucket.remove(key)
-            same[key] = key
+        if earlier.get(key) in bucket:
+            bucket.remove(earlier[key])
+            same[key] = earlier[key]
         else:
             waiting.append(key)
     for key in waiting:
@@ -81,13 +100,18 @@ def _match(before, after, old, new):
     return same
 
 
-def _classify(before, after, same):
-    """Return introduced and persisting violations, plus the earlier ones matched."""
+def _classify(before, after, same, rules=None):
+    """Return introduced and persisting violations, plus the earlier ones matched.
+
+    rules maps current rule ids to earlier ones; by default they agree.
+    """
+    if rules is None:
+        rules = {rid: rid for rid in after.rules}
     introduced, persisting, matched = set(), set(), set()
     for rid, key in after.failed:
         if "unique" in after.rules[rid]:
             continue
-        previous = (rid, same.get(key))
+        previous = (rules.get(rid), same.get(key))
         if previous in before.failed:
             persisting.add((rid, key))
             matched.add(previous)
@@ -97,16 +121,19 @@ def _classify(before, after, same):
         if not isinstance(members, set) or len(members) < 2:
             continue
         rid = group[0]
+        source = rules.get(rid)
         # Members that already shared this key come first, in their old order.
         # Neither a row reorder nor a newcomer can then hide a new collision.
         retained = [
-            k for k in members if before.membership.get((rid, same.get(k))) == group
+            k
+            for k in members
+            if before.membership.get((source, same.get(k))) == (source, group[1])
         ]
         retained.sort(key=lambda k: before.order[same[k]])
         joined = sorted(members.difference(retained), key=after.order.get)
         for key in retained[1:]:
             persisting.add((rid, key))
-            matched.add((rid, same[key]))
+            matched.add((source, same[key]))
         introduced.update((rid, k) for k in (joined if retained else joined[1:]))
     return introduced, persisting, matched
 
