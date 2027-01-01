@@ -42,6 +42,7 @@ max_c=9 accepted revision=1
 | Check a single patch | [JSON Patch validation](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/json-patch-validation.md) |
 | Keep state between edits | [Validate changed records](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/validate-changed-records.md) |
 | Follow references | [Referential integrity](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/referential-integrity.md) |
+| Review an edited data file in CI | [Review a proposed snapshot](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/review-snapshots.md) |
 | Reject an invalid update | [Admission control](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/admission-control.md) |
 | Read committed changes | [LinkML Store](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/linkml-store-integration.md) |
 | Choose an evaluation strategy | [Full versus incremental](https://github.com/brody-0125/linkml-incremental-validator/blob/main/docs/full-vs-incremental.md) |
@@ -110,6 +111,7 @@ decides whether a proposed deletion is allowed.
 | Preview a change or apply a local policy before accepting it | `Gate.preview` and `Gate.submit` |
 | Track violations after source changes and recover validation state | `Monitor` with an optional `Journal` |
 | Compare current rules with a proposed rule set | `rule_impact` |
+| Find what an edited document broke, apart from existing findings | `snapshot_impact`, or the plugin with `mode: compare` |
 
 The CLI validates one input at a time. For state across changes, use the Python API. Incremental evaluation limits the rules it revisits where dependencies allow it. Structural edits may require a full pass. The default monitor still checks the full source for missed changes before evaluating affected rules.
 
@@ -275,6 +277,12 @@ to the ledger. It uses current waiver expiry. A strict policy can reject an
 unchanged invalid baseline; a no-new-errors policy may allow its existing
 findings, so inspect both `assessment` and `action`. The original
 `Gate.baseline` remains the initialization report.
+
+The `no_new_errors` policy identifies a finding by rule and record. A record
+that already has a duplicate-key finding stays "unchanged" when it moves to a
+different conflict, so that policy can allow the new conflict. Conversely,
+reordering rows can move the finding to another record and cause a rejection.
+Use `snapshot_impact` when a review must tell those conflicts apart.
 
 ## Verify locally
 

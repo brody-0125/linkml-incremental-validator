@@ -1,0 +1,7 @@
+schema: cold-chain.yaml
+target_class: Snapshot
+plugins:
+  linkml_incremental_validator.IncrementalValidationPlugin:
+    rules: cold-rules.yaml
+    mode: compare
+    base: review-base.yaml
