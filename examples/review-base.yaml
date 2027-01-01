@@ -1,0 +1,6 @@
+profiles:
+- {id: chilled, min_c: 2, max_c: 8}
+- {id: frozen, min_c: -25, max_c: -15}
+readings:
+- {id: legacy, temperature: -10, profile: frozen}
+- {id: sensor1, temperature: 7, profile: chilled}

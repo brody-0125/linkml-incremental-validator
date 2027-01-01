@@ -211,6 +211,16 @@ class Session:
     def rank(self, k):
         return self.classrank[k[0]], self.order[k]
 
+    def _finding(self, rid, k):
+        r = self.rules[rid]
+        return issue(
+            rid,
+            "/".join(k),
+            r.get("field", ""),
+            r["message"],
+            r.get("severity", "ERROR"),
+        )
+
     def report(self):
         self.classrank = {c: i for i, c in enumerate(self.classes)}
         structural = bool(self.local or self.missing)
@@ -224,16 +234,7 @@ class Session:
             for rid, k in sorted(
                 self.failed, key=lambda t: (pos[t[0]], self.order[t[1]])
             ):
-                r = self.rules[rid]
-                errors.append(
-                    issue(
-                        rid,
-                        "/".join(k),
-                        r.get("field", ""),
-                        r["message"],
-                        r.get("severity", "ERROR"),
-                    )
-                )
+                errors.append(self._finding(rid, k))
         return dict(
             version=self.bundle["version"],
             stage="structure" if structural else "complete",

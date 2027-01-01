@@ -8,6 +8,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Review a complete edited document against its predecessor with `snapshot_impact()` or the plugin's `mode: compare`. Findings are introduced, persisting, resolved or retired, and introduced findings on unedited records are marked. Comparison is withheld when structural findings prevent rule evaluation. Existing `Gate` decisions are unchanged.
 - Try JSON Patch admission with `python -m linkml_incremental_validator.demo` using the bundled schema and rules.
 
 ### Changed
