@@ -14,6 +14,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: package-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   package:
     runs-on: ubuntu-latest
@@ -22,6 +26,19 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Identify prose-only pull requests
+        id: scope
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Missing history or an unrecognized path keeps the full test suite.
+          if git diff --quiet --no-renames "$BASE_SHA" HEAD -- . \
+            ':(exclude,top)README.md' ':(exclude,top)README.ko.md' \
+            ':(exclude,top)CHANGELOG.md' ':(exclude,top)RELEASING.md' \
+            ':(exclude,top,glob)docs/**/*.md'; then
+            echo "prose=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -38,6 +55,7 @@ jobs:
           python -m build
           python -m twine check --strict dist/*
       - name: Test the installed wheel
+        if: steps.scope.outputs.prose != 'true'
         run: |
           wheels=(dist/*.whl)
           test "${#wheels[@]}" -eq 1
@@ -46,6 +64,7 @@ jobs:
           python -m pytest -q -rs tests
           sh tests/public-check.sh
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: python-distributions
           path: dist/
