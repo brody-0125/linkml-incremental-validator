@@ -2,6 +2,7 @@ from .diff import diff_snapshots
 from .journal import Journal
 from .impact_rules import rule_impact
 from .impact_snapshots import snapshot_impact
+from .impact_schemas import schema_impact
 from .telemetry import Metrics
 from .operations import Waiver
 from .operations import Gate, Policy
@@ -20,6 +21,7 @@ __all__ = [
     "Metrics",
     "rule_impact",
     "snapshot_impact",
+    "schema_impact",
     "Waiver",
     "Gate",
     "Policy",
